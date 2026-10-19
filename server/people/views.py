@@ -2,6 +2,7 @@ import logging
 from typing import Any
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.db.models.base import Model as Model
 from django.db.models.query import QuerySet
 from django.core.paginator import Paginator
@@ -42,6 +43,7 @@ from .self_service import (
     get_logged_in_person,
     login_person,
     logout_person,
+    self_service_enabled,
     send_login_code,
 )
 from .services import bulk_qualify
@@ -113,7 +115,14 @@ class PersonStatisticsView(SubjectStatisticsView):
     statistics_scope = "person"
 
 
-class PersonPublicDetailView(View):
+class SelfServiceEnabledMixin:
+    def dispatch(self, request, *args, **kwargs):
+        if not self_service_enabled():
+            raise Http404
+        return super().dispatch(request, *args, **kwargs)
+
+
+class PersonPublicDetailView(SelfServiceEnabledMixin, View):
     """The link from the sign-in e-mail: signs the person in and shows their page."""
 
     def get(self, request, *args, **kwargs):
@@ -124,7 +133,7 @@ class PersonPublicDetailView(View):
         return redirect("people:me")
 
 
-class SelfServiceMixin(TitleMixin):
+class SelfServiceMixin(SelfServiceEnabledMixin, TitleMixin):
     def dispatch(self, request, *args, **kwargs):
         self.person = get_logged_in_person(request)
         return super().dispatch(request, *args, **kwargs)
@@ -161,9 +170,17 @@ class SelfServiceVerifyView(SelfServiceMixin, FormView):
 
     def dispatch(self, request, *args, **kwargs):
         self.email = request.session.get(PENDING_EMAIL_SESSION_KEY)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
         if not self.email:
             return redirect("people:me-login")
-        return super().dispatch(request, *args, **kwargs)
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if not self.email:
+            return redirect("people:me-login")
+        return super().post(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -183,7 +200,7 @@ class SelfServiceVerifyView(SelfServiceMixin, FormView):
         return redirect("people:me")
 
 
-class SelfServiceLogoutView(View):
+class SelfServiceLogoutView(SelfServiceEnabledMixin, View):
     def post(self, request, *args, **kwargs):
         person = get_logged_in_person(request)
         if person is not None:

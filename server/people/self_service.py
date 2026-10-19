@@ -28,6 +28,10 @@ SESSION_KEY = "self_service_person"
 PENDING_EMAIL_SESSION_KEY = "self_service_pending_email"
 
 
+def self_service_enabled():
+    return getattr(settings, "ENABLE_SELF_SERVICE", True)
+
+
 def login_person(request, person):
     request.session.cycle_key()
     expires = timezone.now() + timedelta(hours=PERSON_SESSION_VALID_HOURS)

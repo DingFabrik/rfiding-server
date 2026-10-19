@@ -30,6 +30,7 @@ from people.models import Qualification, Person
 from people.forms import BulkQualifyForm
 from people.services import bulk_qualify
 from .filters import MachineFilterSet
+from .utils import public_machine_pages_enabled
 
 MACHINE_SORT_CHOICES = (
     ("name", _("Name")),
@@ -115,7 +116,11 @@ class MachineDetailView(TitleMixin, PermissionRequiredMixin, DetailView):
     queryset = Machine.objects.select_related("location", "parent__location")
 
     def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_authenticated or not request.user.has_perm("machines.view_machine") or request.GET.get("public", "false").lower() == "true":
+        if public_machine_pages_enabled() and (
+            not request.user.is_authenticated
+            or not request.user.has_perm("machines.view_machine")
+            or request.GET.get("public", "false").lower() == "true"
+        ):
             return MachinePublicDetailView.as_view()(request, *args, **kwargs)
         return super().dispatch(request, *args, **kwargs)
 

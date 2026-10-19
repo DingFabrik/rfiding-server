@@ -274,6 +274,13 @@ SPACE_STATE_SECRET = "12345"
 SPACE_NAME = "Makerspace"
 SPACE_CONTACT = "01234 / 123456"
 
+# Let members sign in with an e-mailed code to see their own qualifications.
+ENABLE_SELF_SERVICE = True
+
+# Show a public page for each machine to visitors who aren't signed in, with its
+# location, opening times and instructors.
+ENABLE_PUBLIC_MACHINE_PAGES = True
+
 # Maximum length of a token ID sent by a machine for an access check. Longer IDs
 # are cut to this length before they are looked up and before they are saved as
 # unknown tokens. Stored token serials are not affected. None disables it.

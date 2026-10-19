@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -167,6 +167,20 @@ class MachineDetailViewTests(TestCase):
             reverse("machines:detail", kwargs={"pk": self.machine.pk}), {"public": "true"}
         )
         self.assertTemplateUsed(response, "machine_public_detail.html")
+
+    @override_settings(ENABLE_PUBLIC_MACHINE_PAGES=False)
+    def test_anonymous_redirected_to_login_when_public_pages_disabled(self):
+        url = reverse("machines:detail", kwargs={"pk": self.machine.pk})
+        response = self.client.get(url)
+        self.assertRedirects(response, f"{reverse('login')}?next={url}", fetch_redirect_response=False)
+
+    @override_settings(ENABLE_PUBLIC_MACHINE_PAGES=False)
+    def test_public_query_param_ignored_when_public_pages_disabled(self):
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse("machines:detail", kwargs={"pk": self.machine.pk}), {"public": "true"}
+        )
+        self.assertTemplateUsed(response, "machine_detail.html")
 
     def test_last_access_set_when_access_log_exists(self):
         self.client.force_login(self.user)

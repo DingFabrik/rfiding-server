@@ -4,11 +4,18 @@ from django.utils.translation import gettext_lazy as _
 from django.conf import settings as SETTINGS
 
 from base.app_icons import APP_ICONS
+from machines.utils import public_machine_pages_enabled
+from people.self_service import self_service_enabled
 from users.models import RFIDingUser
 
 
 def version_processor(request):
-    return {"rfiding_version": SETTINGS.VERSION, "space_name": SETTINGS.SPACE_NAME}
+    return {
+        "rfiding_version": SETTINGS.VERSION,
+        "space_name": SETTINGS.SPACE_NAME,
+        "self_service_enabled": self_service_enabled(),
+        "public_machine_pages_enabled": public_machine_pages_enabled(),
+    }
 
 
 def _build_menus(request):

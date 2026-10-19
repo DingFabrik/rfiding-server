@@ -163,8 +163,42 @@ class MyQualificationsPageTests(TestCase):
             reverse("machines:detail", args=[qualification.machine.pk]) + "?public=true",
         )
 
+    @override_settings(ENABLE_PUBLIC_MACHINE_PAGES=False)
+    def test_no_machine_links_when_public_pages_disabled(self):
+        qualification = self.qualify(self.person, "Table saw")
+        response = self.client.get(reverse("people:me"))
+        self.assertContains(response, "Table saw")
+        self.assertNotContains(
+            response, reverse("machines:detail", args=[qualification.machine.pk])
+        )
+
 
 class StaffLoginPageTests(TestCase):
     def test_links_to_self_service_login(self):
         response = self.client.get(reverse("login"))
         self.assertContains(response, reverse("people:me-login"))
+
+    @override_settings(ENABLE_SELF_SERVICE=False)
+    def test_hides_self_service_link_when_disabled(self):
+        response = self.client.get(reverse("login"))
+        self.assertNotContains(response, reverse("people:me-login"))
+
+
+@override_settings(ENABLE_SELF_SERVICE=False)
+class SelfServiceDisabledTests(TestCase):
+    def test_pages_not_found(self):
+        person = Person.objects.create(name="Lena Vogt", email="lena@example.com")
+        person.generate_detail_key()
+        for url in (
+            reverse("people:me"),
+            reverse("people:me-login"),
+            reverse("people:me-verify"),
+            person.get_detail_url(),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(reverse("people:me-logout")).status_code, 404)
+        self.assertEqual(
+            self.client.post(reverse("people:me-login"), {"email": "lena@example.com"}).status_code,
+            404,
+        )

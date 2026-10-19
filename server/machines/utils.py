@@ -1,4 +1,10 @@
+from django.conf import settings
 from django.utils.translation import gettext_lazy as _
+
+
+def public_machine_pages_enabled():
+    return getattr(settings, "ENABLE_PUBLIC_MACHINE_PAGES", True)
+
 
 DAY_CHOICES = (
     ("0", _("Monday")),

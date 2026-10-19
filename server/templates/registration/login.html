@@ -29,6 +29,7 @@
       </button>
     </form>
 
+    {% if self_service_enabled %}
     <div class="divider my-8 text-sm text-base-content/50">
       {% trans 'Not staff?' %}
     </div>
@@ -39,5 +40,6 @@
     <p class="text-xs text-base-content/60 text-center mt-3">
       {% trans "Members can see their own qualifications without an account. We'll e-mail you a sign-in code." %}
     </p>
+    {% endif %}
   </div>
 {% endblock %}
