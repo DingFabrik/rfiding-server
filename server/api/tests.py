@@ -9,6 +9,8 @@ from drf_spectacular.drainage import GENERATOR_STATS
 from oauth2_provider.models import AccessToken
 from rest_framework.test import APIClient
 
+from people.models import Person
+from tokens.models import Token
 from users.models import RFIDingUser, UserWidget
 
 
@@ -234,3 +236,56 @@ class SchemaTests(TestCase):
         for name in ("rest:v1:swagger-ui", "rest:v1:redoc"):
             with self.subTest(name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+
+class PaginationTests(TestCase):
+    def setUp(self):
+        self.user = RFIDingUser.objects.create_superuser(
+            email="admin@example.com", password="password", page_length=2
+        )
+        Person.objects.bulk_create(
+            Person(name=f"Person {i}", email=f"p{i}@example.com", slack_email=f"s{i}@example.com")
+            for i in range(5)
+        )
+        self.client = APIClient()
+        authenticate(self.client, self.user)
+
+    def get(self, **params):
+        response = self.client.get("/api/rest/v1/people/", params)
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def test_defaults_to_user_page_length(self):
+        self.assertEqual(len(self.get()["results"]), 2)
+
+    def test_page_size_parameter_overrides_page_length(self):
+        data = self.get(page_size=4)
+        self.assertEqual(len(data["results"]), 4)
+        self.assertEqual(data["count"], 5)
+
+    def test_page_size_above_max_is_cut_to_max_not_ignored(self):
+        self.assertEqual(len(self.get(page_size=1000)["results"]), 5)
+
+    def test_invalid_page_size_falls_back_to_page_length(self):
+        self.assertEqual(len(self.get(page_size="abc")["results"]), 2)
+
+
+class TokenPersonFilterTests(TestCase):
+    def setUp(self):
+        self.user = RFIDingUser.objects.create_superuser(
+            email="admin@example.com", password="password"
+        )
+        self.ada = Person.objects.create(name="Ada", email="ada@example.com", slack_email="ada")
+        self.bob = Person.objects.create(name="Bob", email="bob@example.com", slack_email="bob")
+        Token.objects.create(serial="AAAA", person=self.ada, purpose="Card")
+        Token.objects.create(serial="BBBB", person=self.bob, purpose="Card")
+        self.client = APIClient()
+        authenticate(self.client, self.user)
+
+    def test_filters_by_person(self):
+        response = self.client.get("/api/rest/v1/tokens/", {"person": self.ada.pk})
+        self.assertEqual([t["serial"] for t in response.json()["results"]], ["AAAA"])
+
+    def test_without_filter_lists_all(self):
+        response = self.client.get("/api/rest/v1/tokens/")
+        self.assertEqual(response.json()["count"], 2)

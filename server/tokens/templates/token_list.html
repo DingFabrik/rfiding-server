@@ -4,7 +4,7 @@
 {% block top_actions %}
   <div class="flex flex-wrap items-center gap-2">
     {% if perms.tokens.add_token %}
-      <a href="{% url 'tokens:unknown' %}" class="btn btn-primary"><i data-lucide="plus" class="w-5 h-5"></i>{% trans 'Assign Token' %}</a>
+      <a href="{% url 'tokens:unknown' %}" class="btn btn-primary" data-shortcut="a" aria-keyshortcuts="a"><i data-lucide="plus" class="w-5 h-5"></i>{% trans 'Assign Token' %}</a>
     {% endif %}
   </div>
 {% endblock %}

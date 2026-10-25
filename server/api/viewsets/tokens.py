@@ -24,6 +24,13 @@ class TokenViewSet(BaseModelViewSet):
     search_fields = ["serial", "purpose"]
     ordering_fields = ["serial", "purpose", "updated", "created"]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        person = self.request.query_params.get("person")
+        if person is not None:
+            queryset = queryset.filter(person=person)
+        return queryset
+
     @action(detail=True, methods=["post"])
     def toggle_active(self, request, pk=None):
         self.check_perm("tokens.change_token")

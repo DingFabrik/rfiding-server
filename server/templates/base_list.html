@@ -20,7 +20,7 @@
 {% block top_actions %}
 <div class="flex flex-wrap items-center gap-2">
     {% if can_create %}
-    <a href="{% url request.resolver_match.namespace|add:':create' %}" class="btn btn-primary"><i data-lucide="plus" class="w-5 h-5"></i>{% with model|verbose_name as modelname %}{% blocktrans %}Add {{ modelname }}{% endblocktrans %}{% endwith %}</a>
+    <a href="{% url request.resolver_match.namespace|add:':create' %}" class="btn btn-primary" data-shortcut="a" aria-keyshortcuts="a"><i data-lucide="plus" class="w-5 h-5"></i>{% with model|verbose_name as modelname %}{% blocktrans %}Add {{ modelname }}{% endblocktrans %}{% endwith %}</a>
     {% endif %}
 </div>
 {% endblock %}

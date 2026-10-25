@@ -8,9 +8,11 @@ class PersonSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Person
-        fields = "__all__"
+        # The detail key and login code are the person's self-service credentials:
+        # whoever holds them can open the person's public detail page.
+        exclude = ["detail_key", "login_code_hash", "login_code_issued_at", "login_code_attempts"]
         # slack_conversation_id is managed by the Slack integration, not by users.
-        read_only_fields = ["detail_key", "detail_key_expires_at", "slack_conversation_id"]
+        read_only_fields = ["detail_key_expires_at", "slack_conversation_id"]
 
     # System maintainers can unlock every machine in maintenance mode, so like in
     # the dashboard (where only Django admin exposes it) only superusers may set it.

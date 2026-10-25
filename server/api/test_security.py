@@ -233,3 +233,28 @@ class UserPasswordValidationApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.check_password("an-admin-passphrase-42"))
+
+
+class PersonSecretFieldTests(TestCase):
+    def setUp(self):
+        self.user = RFIDingUser.objects.create_user(email="staff@example.com", password="pw")
+        grant(self.user, "people", "view_person")
+        self.person = Person.objects.create(name="Ada", email="ada@example.com")
+        self.person.generate_login_code()
+        self.client = APIClient()
+        authenticate(self.client, self.user)
+
+    def test_self_service_credentials_are_not_exposed(self):
+        for url in ("/api/rest/v1/people/", f"/api/rest/v1/people/{self.person.pk}/"):
+            with self.subTest(url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                body = response.content.decode()
+                self.assertNotIn(self.person.detail_key, body)
+                self.assertNotIn(self.person.login_code_hash, body)
+                self.assertNotIn("login_code", body)
+
+    def test_detail_key_status_is_still_exposed(self):
+        data = self.client.get(f"/api/rest/v1/people/{self.person.pk}/").json()
+        self.assertTrue(data["detail_key_valid"])
+        self.assertIsNotNone(data["detail_key_expires_at"])
