@@ -2,13 +2,14 @@ import sys
 from pathlib import Path
 import toml
 
-from base.silk import should_record
+from base.silk import enable_silk, should_record  # noqa: F401
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 VERSION = "unknown"
+CHANGELOG_DIR = BASE_DIR / "../changelog"
 # adopt path to your pyproject.toml
 pyproject_toml_file = BASE_DIR / "../pyproject.toml"
 if pyproject_toml_file.exists() and pyproject_toml_file.is_file():
@@ -50,7 +51,6 @@ INSTALLED_APPS = [
     "django_celery_results",
     "django_celery_beat",
     "auditlog",
-    "silk",
     "axes",
     "access_log",
     "base",
@@ -68,8 +68,6 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # Early, so the requests' time and queries include the other middleware.
-    "silk.middleware.SilkyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -381,7 +379,9 @@ if "test" in sys.argv:
     LOGGING["root"] = {"handlers": ["null"]}
     LOGGING["loggers"]["rfiding.slow_queries"]["handlers"] = ["null"]
 
-# Silk records requests with their SQL queries, viewable at /silk/.
+# Silk records requests with their SQL queries, viewable at /silk/. It is
+# optional (the "profiling" dependency group) and only active once
+# settings.py calls enable_silk().
 SILKY_AUTHENTICATION = True
 SILKY_AUTHORISATION = True
 # Only superusers: recorded SQL includes its parameters, e.g. session keys,

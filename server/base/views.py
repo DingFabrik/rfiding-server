@@ -13,7 +13,7 @@ from django.conf import settings
 from machines.models import Machine
 from people.models import Person
 from tokens.models import Token
-from base import build
+from base import build, changelog
 from base.services import toggle_active
 class PartialMixin:
     full_base_template = "base.html"
@@ -58,6 +58,34 @@ class AboutView(TitleMixin, TemplateView):
         context["version"] = settings.VERSION
         context["python_version"] = platform.python_version()
         context["django_version"] = django.get_version()
+        return context
+
+
+class ChangelogView(TitleMixin, ListView):
+    title = _("Changelog")
+    template_name = "changelog.html"
+    context_object_name = "releases"
+    paginate_by = 5
+
+    def get_queryset(self):
+        return changelog.load_releases()
+
+
+class ChangelogDetailView(TitleMixin, TemplateView):
+    template_name = "changelog_detail.html"
+
+    def get_title(self):
+        return _("Version %(version)s") % {"version": self.release.version}
+
+    def get(self, request, *args, **kwargs):
+        self.release = changelog.load_release(kwargs["version"])
+        if self.release is None:
+            raise Http404
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["release"] = self.release
         return context
 
 

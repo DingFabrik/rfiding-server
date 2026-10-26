@@ -3,7 +3,7 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models.query import QuerySet
 from django.views.generic import DetailView, ListView, TemplateView
 from django.utils.translation import gettext_lazy as _
-from silk.profiling.profiler import silk_profile
+from base.silk import silk_profile
 
 from base.views import PartialListMixin, PartialMixin, ResultCountMixin, TitleMixin
 from .models import AccessLog

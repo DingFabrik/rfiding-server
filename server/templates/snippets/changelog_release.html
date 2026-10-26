@@ -1,0 +1,36 @@
+{% load i18n base_extra %}
+<article class="card card-border border-neutral/10 bg-base-100" id="v{{ release.version }}">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="card-title">
+        {% if link %}
+          <a class="link link-hover" href="{% url 'changelog-detail' release.version %}">{% blocktrans with version=release.version %}Version {{ version }}{% endblocktrans %}</a>
+        {% else %}
+          {% blocktrans with version=release.version %}Version {{ version }}{% endblocktrans %}
+        {% endif %}
+      </h2>
+      <span class="text-sm text-base-content/60">
+        {% if not release.date %}
+          {% trans "Unreleased" %}
+        {% elif user.is_authenticated %}
+          <time datetime="{{ release.date|date:'Y-m-d' }}">{% user_date release.date %}</time>
+        {% else %}
+          <time datetime="{{ release.date|date:'Y-m-d' }}">{{ release.date|date:"DATE_FORMAT" }}</time>
+        {% endif %}
+      </span>
+    </div>
+    {% if release.intro %}
+      <p>{{ release.intro_html }}</p>
+    {% endif %}
+    {% for section in release.sections %}
+      <section>
+        <h3 class="mb-1"><span class="badge badge-soft badge-{{ section.style }} badge-sm">{{ section.title|translate }}</span></h3>
+        <ul class="list-disc ps-5 space-y-0.5">
+          {% for item in section.html_items %}
+            <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  </div>
+</article>

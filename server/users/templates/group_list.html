@@ -11,6 +11,9 @@
       <th>
         {% trans 'Name' %}
       </th>
+      {% if perms.auth.change_group %}
+        <th></th>
+      {% endif %}
     </tr>
   </thead>
   {% for group in groups %}
@@ -21,6 +24,13 @@
         </td>
       {% else %}
         <td>{{ group.name }}</td>
+      {% endif %}
+      {% if perms.auth.change_group %}
+        <td>
+          <div class="flex gap-1 justify-end">
+            {% url 'users:groups:update' group.pk as edit_url %}{% trans 'Edit' as label %}{% include 'snippets/row_action.html' with url=edit_url icon='square-pen' label=label %}
+          </div>
+        </td>
       {% endif %}
     </tr>
   {% endfor %}

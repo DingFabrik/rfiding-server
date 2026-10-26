@@ -14,7 +14,7 @@
       <th>
         {% trans 'Label Prefix' %}
       </th>
-      {% if perms.tokens.delete_tokentype %}
+      {% if perms.tokens.change_tokentype or perms.tokens.delete_tokentype %}
         <th></th>
       {% endif %}
     </tr>
@@ -29,10 +29,15 @@
         <td>{{ token_type.name }}</td>
       {% endif %}
       <td>{{ token_type.label_prefix }}</td>
-      {% if perms.tokens.delete_tokentype %}
+      {% if perms.tokens.change_tokentype or perms.tokens.delete_tokentype %}
         <td>
-          <div class="flex gap-2 justify-end">
-            <a href="{% url 'tokens:types:delete' token_type.pk %}"><i data-lucide="trash-2" class="w-4 h-4 text-error"></i></a>
+          <div class="flex gap-1 justify-end">
+            {% if perms.tokens.change_tokentype %}
+              {% url 'tokens:types:update' token_type.pk as edit_url %}{% trans 'Edit' as label %}{% include 'snippets/row_action.html' with url=edit_url icon='square-pen' label=label %}
+            {% endif %}
+            {% if perms.tokens.delete_tokentype %}
+              {% url 'tokens:types:delete' token_type.pk as delete_url %}{% trans 'Delete' as label %}{% include 'snippets/row_action.html' with url=delete_url icon='trash-2' label=label class='text-error' %}
+            {% endif %}
           </div>
         </td>
       {% endif %}

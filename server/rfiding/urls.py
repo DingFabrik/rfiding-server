@@ -16,7 +16,7 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
 from django.contrib.auth.views import (
     LoginView,
     LogoutView,
@@ -25,7 +25,8 @@ from django.contrib.auth.views import (
 )
 from django.conf import settings
 
-from base.views import AboutView, AuditlogView, UniversalSearchView, VersionView
+from base.changelog import VERSION_PATTERN
+from base.views import AboutView, AuditlogView, ChangelogDetailView, ChangelogView, UniversalSearchView, VersionView
 from users.views import HomeView
 from access_log.views import StatisticsView
 from machines.api import v1, v2
@@ -93,9 +94,18 @@ urlpatterns = [
     path("api/rest/", include("api.urls", namespace="rest")),
     path("statistics/", StatisticsView.as_view(), name="statistics"),
     path("about/", AboutView.as_view(), name="about"),
+    path("about/changelog/", ChangelogView.as_view(), name="changelog"),
+    re_path(
+        rf"^about/changelog/(?P<version>{VERSION_PATTERN})/$",
+        ChangelogDetailView.as_view(),
+        name="changelog-detail",
+    ),
     path("auditlog/", AuditlogView.as_view(), name="auditlog"),
-    path("silk/", include("silk.urls", namespace="silk")),
+
 ]
+
+if "silk" in settings.INSTALLED_APPS:
+    urlpatterns.append(path("silk/", include("silk.urls", namespace="silk")))
 
 if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
     urlpatterns.append(path("__debug__/", include("debug_toolbar.urls")))

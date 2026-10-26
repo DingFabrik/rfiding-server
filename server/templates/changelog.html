@@ -1,0 +1,18 @@
+{% extends "base_slim.html" %}
+{% load i18n %}
+
+{% block title %}
+{% trans "Changelog" %}
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4">
+  {% for release in releases %}
+    {% include "snippets/changelog_release.html" with link=True %}
+  {% empty %}
+    {% trans "No changes have been recorded yet." as empty_message %}
+    {% include "snippets/empty.html" with icon="scroll-text" message=empty_message %}
+  {% endfor %}
+  {% include "base_pagination.html" with model_count=None %}
+</div>
+{% endblock %}

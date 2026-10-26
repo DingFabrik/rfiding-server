@@ -32,10 +32,10 @@
       <td>{{ object.repeats_annually|yesno:_('Yes,No') }}</td>
       {% if perms.holidays.change_holiday %}
         <td>
-          <div class="flex gap-2 justify-end">
-            <a href="{% url 'holidays:update' object.pk %}" class="tooltip" data-tip="{% trans 'Edit' %}"><i data-lucide="square-pen" class="w-4 h-4 me-1"></i></a>
+          <div class="flex gap-1 justify-end">
+            {% url 'holidays:update' object.pk as edit_url %}{% trans 'Edit' as label %}{% include 'snippets/row_action.html' with url=edit_url icon='square-pen' label=label %}
             {% if perms.holidays.delete_holiday %}
-              <a href="{% url 'holidays:delete' object.pk %}" class="tooltip" data-tip="{% trans 'Delete' %}"><i data-lucide="trash-2" class="w-4 h-4 text-error"></i></a>
+              {% url 'holidays:delete' object.pk as delete_url %}{% trans 'Delete' as label %}{% include 'snippets/row_action.html' with url=delete_url icon='trash-2' label=label class='text-error' %}
             {% endif %}
           </div>
         </td>

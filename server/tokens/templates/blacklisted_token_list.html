@@ -18,7 +18,7 @@
   <li class="list-row items-center">
     {% include 'snippets/id_display.html' with value=object.serial %}
     {% if perms.tokens.delete_blacklistedtoken %}
-      <a href="{% url "tokens:delete-blacklisted" object.pk %}" class="tooltip" data-tip="{% trans 'Delete' %}"><i data-lucide="trash-2" class="w-4 h-4 text-error"></i></a>
+      {% url 'tokens:delete-blacklisted' object.pk as delete_url %}{% trans 'Delete' as label %}{% include 'snippets/row_action.html' with url=delete_url icon='trash-2' label=label class='text-error' %}
     {% endif %}
   </li>
 {% endfor %}

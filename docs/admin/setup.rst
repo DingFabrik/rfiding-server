@@ -29,7 +29,9 @@ Clone the repository and install the dependencies:
 
     git clone https://github.com/DingFabrik/rfiding-server.git
     cd rfiding-server
-    poetry install
+    poetry install --only main
+
+``--only main`` skips the development tools (tests, docs, debug toolbar).
 
 Copy the example settings:
 
@@ -88,3 +90,20 @@ process computes its version from the source code and dependencies when it
 starts. If the code is deployed without its source tree, set the same
 ``RFIDING_BUILD_ID`` environment variable (e.g. the git commit) for all
 services and the check instead.
+
+
+Profiling
+---------
+
+`Silk <https://github.com/jazzband/django-silk>`_ can record requests with
+their SQL queries to investigate slow pages. It is not installed by default.
+To use it, install the ``profiling`` dependency group:
+
+.. code-block:: bash
+
+    poetry install --only main,profiling
+
+and uncomment ``enable_silk(INSTALLED_APPS, MIDDLEWARE)`` in ``settings.py``.
+Superusers can then view the recordings at ``/silk/``. Only a sample of
+requests is recorded (``SILKY_INTERCEPT_PERCENT``). Recordings include request
+bodies and SQL parameters, so only enable it while you need it.

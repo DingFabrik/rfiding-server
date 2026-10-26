@@ -1,0 +1,5 @@
+{% comment %}
+Icon button for a per-row action in list tables.
+Params: url, icon (lucide name), label, class (optional, e.g. "text-error")
+{% endcomment %}
+<a href="{{ url }}" class="btn btn-ghost btn-sm btn-square tooltip tooltip-left {{ class }}" data-tip="{{ label }}" aria-label="{{ label }}"><i data-lucide="{{ icon }}" class="w-4 h-4"></i></a>

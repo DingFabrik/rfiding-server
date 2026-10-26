@@ -1,9 +1,9 @@
 [tool.poetry]
 name = "rfiding-server"
-version = "1.4"
+version = "1.0rc1"
 description = "Rfiding is a project to restrict access to machines and doors in our makerspace."
 authors = ["Phillip Thelen <phillip@thelen.space>"]
-readme = "README.md"
+readme = "README.rst"
 package-mode = false
 
 [tool.poetry.dependencies]
@@ -15,25 +15,35 @@ django-autocomplete-light = "^5.0.0"
 django-auditlog = "^3.4.0"
 toml = "^0.10.2"
 channels = {extras = ["daphne"], version = "^4.3.2"}
-aioesphomeapi = "^46.8.0"
+aioesphomeapi = "^46.22.0"
 celery = {extras = ["redis"], version = "^5.6.0"}
-django-celery-beat = { git = "https://github.com/celery/django-celery-beat.git" }
+# The PyPI release (2.9.0) does not support Django 6.1 yet.
+django-celery-beat = { git = "https://github.com/celery/django-celery-beat.git", rev = "e5e21ddbf43fdb3442b2cd7c6272dd0bf1c33d26" }
 django-celery-results = "^2.6.0"
 slack-sdk = "^3.45.0"
 django-oauth-toolkit = "^3.0.1"
 drf-spectacular = "^0.30.0"
 channels-redis = "^4.3.0"
 django-axes = "^8.0"
+
+# Request profiling, see "Profiling" in the admin docs. Install in production
+# with `poetry install --only main,profiling`.
+[tool.poetry.group.profiling]
+optional = true
+
+[tool.poetry.group.profiling.dependencies]
 django-silk = "^5.6.0"
 
 [tool.poetry.group.dev.dependencies]
 django-debug-toolbar = "^8.0.0"
+django-debug-toolbar-template-profiler = "^2.1.0"
+django-silk = "^5.6.0"
 freezegun = "^1.5.5"
 factory-boy = "^3.3.1"
-sphinx = "^9.1.0"
-sphinxcontrib-httpdomain = "^2.1.0"
+sphinx = "^9.2.0"
+sphinxcontrib-httpdomain = "^2.2.1"
 furo = "^2025.9.25"
-coverage = "^7.16.2"
+coverage = "^7.17.0"
 
 [tool.ruff]
 target-version = "py313"

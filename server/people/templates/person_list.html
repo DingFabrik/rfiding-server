@@ -33,12 +33,12 @@
       </td>
       {% if perms.people.change_person or perms.people.qualify_person %}
         <td>
-          <div class="flex gap-2 justify-end">
+          <div class="flex gap-1 justify-end">
             {% if perms.people.change_person %}
-              <a href="{% url 'people:update' object.pk %}" class="tooltip" data-tip="{% trans 'Edit' %}"><i data-lucide="square-pen" class="w-4 h-4 me-1"></i></a>
+              {% url 'people:update' object.pk as edit_url %}{% trans 'Edit' as label %}{% include 'snippets/row_action.html' with url=edit_url icon='square-pen' label=label %}
             {% endif %}
             {% if perms.people.qualify_person %}
-              <a href="{% url 'people:qualify' object.pk %}" class="tooltip" data-tip="{% trans 'Qualify' %}"><i data-lucide="shield-plus" class="w-4 h-4"></i></a>
+              {% url 'people:qualify' object.pk as qualify_url %}{% trans 'Qualify' as label %}{% include 'snippets/row_action.html' with url=qualify_url icon='shield-plus' label=label %}
             {% endif %}
           </div>
         </td>

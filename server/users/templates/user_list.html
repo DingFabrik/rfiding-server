@@ -14,18 +14,28 @@
       <th>
         {% trans 'E-Mail Address' %}
       </th>
+      {% if perms.users.change_rfidinguser %}
+        <th></th>
+      {% endif %}
     </tr>
   </thead>
   {% for user in users %}
     <tr>
       {% if perms.users.change_rfidinguser %}
         <td>
-          <a class="link-hover link-primary" href="{% url 'users:update' user.pk %}">{{ user.name }}</a>
+          <a class="link-hover link-primary" href="{% url 'users:detail' user.pk %}">{{ user.name }}</a>
         </td>
       {% else %}
         <td>{{ user.name }}</td>
       {% endif %}
       <td>{{ user.email }}</td>
+      {% if perms.users.change_rfidinguser %}
+        <td>
+          <div class="flex gap-1 justify-end">
+            {% url 'users:update' user.pk as edit_url %}{% trans 'Edit' as label %}{% include 'snippets/row_action.html' with url=edit_url icon='square-pen' label=label %}
+          </div>
+        </td>
+      {% endif %}
     </tr>
   {% endfor %}
 {% endblock %}

@@ -124,7 +124,7 @@ def _build_menus(request):
             "url": reverse("about"),
             "icon": "info",
             "has_permission": True,
-            "active": url_name == "about",
+            "active": url_name in ("about", "changelog", "changelog-detail"),
         },
         {"type": "divider"},
         {

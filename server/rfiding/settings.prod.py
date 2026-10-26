@@ -68,8 +68,12 @@ CHANNEL_LAYERS = {
     },
 }
 
-# Silk (see base_settings.py) records only this percentage of requests, to keep
-# the extra database writes low. Raise it temporarily to investigate something.
+# Request profiling with Silk, viewable at /silk/ by superusers. Install it with
+# `poetry install --only main,profiling` and uncomment the line below. Silk
+# stores request bodies and SQL parameters, so only enable it while needed.
+# enable_silk(INSTALLED_APPS, MIDDLEWARE)
+# Only record this percentage of requests, to keep the extra database writes
+# low. Raise it temporarily to investigate something.
 SILKY_INTERCEPT_PERCENT = 10
 
 ENABLE_CLIENT_API = False

@@ -43,8 +43,8 @@
       </td>
       {% if can_edit %}
         <td>
-          <div class="flex gap-2 justify-end">
-            <a href="{% url 'machines:update' object.pk %}" class="tooltip" data-tip="{% trans 'Edit' %}"><i data-lucide="square-pen" class="w-4 h-4 me-1"></i></a>
+          <div class="flex gap-1 justify-end">
+            {% url 'machines:update' object.pk as edit_url %}{% trans 'Edit' as label %}{% include 'snippets/row_action.html' with url=edit_url icon='square-pen' label=label %}
           </div>
         </td>
       {% endif %}

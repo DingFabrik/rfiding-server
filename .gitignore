@@ -13,3 +13,4 @@ node_modules
 .coverage
 htmlcov/
 /server/db.sqlite3-shm
+/docs/changes

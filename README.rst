@@ -9,7 +9,7 @@
     :alt: MIT License
     :target: https://opensource.org/license/mit/
 
-.. image:: https://img.shields.io/badge/release-1.0_alpha2-blue.svg
+.. image:: https://img.shields.io/badge/release-1.0_RC1-blue.svg
 
 Rfiding is a project to restrict access to machines and doors in a makerspace, hackerspace or open workshop.
 
