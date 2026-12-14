@@ -33,7 +33,10 @@ def check_access(machine, data):
     if token is None:
         raise RequestError("Missing token")
     status_code, result = run_access_check(
-        machine, token.lower(), _optional(data, "compartment")
+        machine,
+        token.lower(),
+        _optional(data, "compartment"),
+        _optional(data, "tag_type"),
     )
     result = dict(result)
     result["access"] = status_code == status.HTTP_200_OK

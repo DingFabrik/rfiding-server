@@ -147,7 +147,7 @@ class MachineStateConsumerTests(TransactionTestCase):
             await communicator.receive_from()
             await communicator.send_json_to({"command": "enable"})
             await communicator.receive_nothing(timeout=0.1)
-            send.assert_awaited_once_with(self.machine.pk, "enable")
+            send.assert_awaited_once_with(self.machine.pk, "enable", None)
             await communicator.disconnect()
 
     async def test_failed_command_is_reported(self):
@@ -180,8 +180,15 @@ class MachineLogConsumerTests(TransactionTestCase):
         self.assertFalse(connected)
         await communicator.disconnect()
 
-    async def test_subscribes_streams_and_unsubscribes(self):
+    async def test_state_permission_alone_is_rejected(self):
         self.user = await grant(self.user, "view_machine_state")
+        communicator = communicator_for(MachineLogConsumer, self.user, path="logs")
+        connected, _ = await communicator.connect()
+        self.assertFalse(connected)
+        await communicator.disconnect()
+
+    async def test_subscribes_streams_and_unsubscribes(self):
+        self.user = await grant(self.user, "view_machine_logs")
         with (
             patch(
                 "machines.consumers.bridge.asubscribe_logs", new_callable=AsyncMock

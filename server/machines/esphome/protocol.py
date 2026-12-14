@@ -12,9 +12,17 @@ ACTION_ENABLE = "enable"
 ACTION_DISABLE = "disable"
 ACTION_RESTART = "restart"
 ACTION_RELOAD_CONFIG = "reload_config"
+# Lockers only, with data {"compartment": int}.
+ACTION_OPEN_COMPARTMENT = "open_compartment"
 
 # Commands the website may send to a machine.
-COMMANDS = (ACTION_ENABLE, ACTION_DISABLE, ACTION_RESTART, ACTION_RELOAD_CONFIG)
+COMMANDS = (
+    ACTION_ENABLE,
+    ACTION_DISABLE,
+    ACTION_RESTART,
+    ACTION_RELOAD_CONFIG,
+    ACTION_OPEN_COMPARTMENT,
+)
 
 # Machine -> server requests (homeassistant.action names)
 REQUEST_PREFIX = "rfiding."
@@ -29,6 +37,11 @@ ENTITY_ERROR_MESSAGE = "error_message"
 ENTITY_TOKEN_ID = "token_id"
 ENTITY_CHALLENGE = "rfiding_challenge"
 ENTITY_SERVER_VERIFIED = "rfiding_server_verified"
+
+
+def compartment_locked_entity(compartment_id):
+    """The lock sensor of a locker compartment, "Compartment 01 Locked" for ID "1"."""
+    return f"compartment_{int(compartment_id):02d}_locked"
 
 AUTH_CONTEXT = b"rfiding-server:"
 

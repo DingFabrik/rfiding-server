@@ -108,4 +108,6 @@ if "silk" in settings.INSTALLED_APPS:
     urlpatterns.append(path("silk/", include("silk.urls", namespace="silk")))
 
 if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
-    urlpatterns.append(path("__debug__/", include("debug_toolbar.urls")))
+    from debug_toolbar.toolbar import debug_toolbar_urls
+
+    urlpatterns += debug_toolbar_urls()

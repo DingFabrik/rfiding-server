@@ -19,6 +19,11 @@ class APISpaceStatusViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(SpaceState.objects.exists())
 
+    def test_unknown_state_is_bad_request(self):
+        response = self.client.get(self.url, {"secret": "test-secret", "state": "maybe"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(SpaceState.objects.exists())
+
     def test_valid_secret_persists_state(self):
         response = self.client.get(self.url, {"secret": "test-secret", "state": "open"})
         self.assertEqual(response.status_code, status.HTTP_200_OK)

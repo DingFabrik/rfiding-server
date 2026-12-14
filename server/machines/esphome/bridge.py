@@ -18,6 +18,7 @@ DISCONNECTED_STATUS = {
     "state": "disconnected",
     "power": None,
     "error_message": None,
+    "compartments": [],
 }
 
 
@@ -71,15 +72,17 @@ async def anotify(message_type, **payload):
         logger.exception("Could not notify the machine manager")
 
 
-async def asend_command(machine_pk, command):
+async def asend_command(machine_pk, command, compartment=None):
     if command not in protocol.COMMANDS:
         raise ValueError(f"Unknown command {command}")
-    return await arequest("machine.command", machine=machine_pk, command=command)
+    return await arequest(
+        "machine.command", machine=machine_pk, command=command, compartment=compartment
+    )
 
 
-def send_command(machine_pk, command):
+def send_command(machine_pk, command, compartment=None):
     """Runs a command on a machine. Raises ManagerUnavailable or CommandFailed."""
-    return async_to_sync(asend_command)(machine_pk, command)
+    return async_to_sync(asend_command)(machine_pk, command, compartment)
 
 
 async def aget_status(machine_pk):

@@ -37,6 +37,7 @@
 </div>
         {{ form.label_id|as_crispy_field }}
     <div id="next_id" class="mb-4 text-base-content/60"></div>
+    {{ form.tag_type|as_crispy_field }}
     {{ form.notes|as_crispy_field }}
     <button class="btn btn-primary btn-block mb-3" type="submit">{% trans "Save" %}</button>
 </form>

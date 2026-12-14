@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-import toml
+import tomllib
 
 from base.silk import enable_silk, should_record  # noqa: F401
 
@@ -13,7 +13,8 @@ CHANGELOG_DIR = BASE_DIR / "../changelog"
 # adopt path to your pyproject.toml
 pyproject_toml_file = BASE_DIR / "../pyproject.toml"
 if pyproject_toml_file.exists() and pyproject_toml_file.is_file():
-    data = toml.load(pyproject_toml_file)
+    with open(pyproject_toml_file, "rb") as f:
+        data = tomllib.load(f)
     # check project.version
     if "project" in data and "version" in data["project"]:
         VERSION = data["project"]["version"]
@@ -279,10 +280,13 @@ ENABLE_SELF_SERVICE = True
 # location, opening times and instructors.
 ENABLE_PUBLIC_MACHINE_PAGES = True
 
-# Maximum length of a token ID sent by a machine for an access check. Longer IDs
-# are cut to this length before they are looked up and before they are saved as
-# unknown tokens. Stored token serials are not affected. None disables it.
-TOKEN_ID_MAX_LENGTH = None
+# While machines run firmware that sends only the first 8 characters of longer
+# tag UIDs (old firmware) next to firmware that sends the full UID: a token ID
+# and a stored serial also match if the shorter one has this length and starts
+# the longer one. A full UID that matches a short serial replaces it, so the
+# tokens get their full UIDs over time. Set it to 8 only while such firmware is
+# in use: a tag whose UID merely starts like a short serial takes that token over.
+TOKEN_ID_LEGACY_LENGTH = None
 
 # Prove to machines on the ESPHome native API that they are connected to this
 # server, by signing their challenge with the machine's API key. Turn it off for

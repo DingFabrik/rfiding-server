@@ -1,7 +1,5 @@
-import asyncio
-
 from channels.layers import get_channel_layer
-from asgiref.sync import async_to_sync
+from asgiref.sync import async_to_sync, sync_to_async
 from django.conf import settings
 
 from .models import SpaceState
@@ -29,25 +27,19 @@ def get_current_space_state():
     return current_state
 
 
-async def aget_current_space_state():
-    current_state = await SpaceState.objects.afirst()
-    if current_state is None:
-        return SpaceState(is_open=False)
-    return current_state
-
-
 def parse_state(new_state):
-    new_state = str(new_state).lower()
-    if new_state == "1" or new_state == "true" or new_state == "open":
-        new_state = True
-    elif new_state == "0" or new_state == "false" or new_state == "closed":
-        new_state = False
-    return new_state
+    """True, False, or None if `new_state` isn't a known spelling."""
+    return {"1": True, "true": True, "open": True, "0": False, "false": False, "closed": False}.get(
+        str(new_state).lower()
+    )
 
 
 def update_space_state(new_state):
-    current_state = get_current_space_state()
+    """Raises ValueError for a state parse_state doesn't know."""
     new_state = parse_state(new_state)
+    if new_state is None:
+        raise ValueError("invalid state")
+    current_state = get_current_space_state()
     if new_state == current_state.is_open:
         return current_state
     state = SpaceState.objects.create(is_open=new_state)
@@ -60,16 +52,5 @@ def update_space_state(new_state):
     return state
 
 
-async def aupdate_space_state(new_state):
-    current_state = await aget_current_space_state()
-    new_state = parse_state(new_state)
-    if new_state == current_state.is_open:
-        return current_state
-    state = await SpaceState.objects.acreate(is_open=new_state)
-    if channel_layer is not None:
-        await channel_layer.group_send(
-            "space_state", {"type": "space_state", "state": state.is_open}
-        )
-    for reporter in state_reporters:
-        await asyncio.to_thread(reporter.report, state)
-    return state
+aget_current_space_state = sync_to_async(get_current_space_state)
+aupdate_space_state = sync_to_async(update_space_state)

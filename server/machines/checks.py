@@ -54,17 +54,17 @@ def check_native_api_machines(app_configs, databases=None, **kwargs):
 
 
 @register()
-def check_token_id_max_length(app_configs, **kwargs):
-    """TOKEN_ID_MAX_LENGTH is used to slice token IDs, so it must be a positive int."""
-    max_length = getattr(settings, "TOKEN_ID_MAX_LENGTH", None)
-    if max_length is None or (
-        isinstance(max_length, int) and not isinstance(max_length, bool) and max_length > 0
+def check_token_id_legacy_length(app_configs, **kwargs):
+    """TOKEN_ID_LEGACY_LENGTH is used to slice token IDs, so it must be a positive int."""
+    length = getattr(settings, "TOKEN_ID_LEGACY_LENGTH", None)
+    if length is None or (
+        isinstance(length, int) and not isinstance(length, bool) and length > 0
     ):
         return []
     return [
         Error(
-            f"TOKEN_ID_MAX_LENGTH must be a positive integer or None, not {max_length!r}.",
-            hint="Set it to the ID length legacy readers report, e.g. 8, or None to disable it.",
-            id="machines.E002",
+            f"TOKEN_ID_LEGACY_LENGTH must be a positive integer or None, not {length!r}.",
+            hint="Set it to the ID length old firmware sends, 8, or None to disable it.",
+            id="machines.E003",
         )
     ]

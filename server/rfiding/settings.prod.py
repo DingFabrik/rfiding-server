@@ -92,6 +92,11 @@ SPACE_STATE_SECRET = required_env("SPACE_STATE_SECRET")
 SPACE_NAME = ""
 SPACE_CONTACT = ""
 
-# Cut token IDs sent for access checks to this many characters, e.g. 8 to match
-# 4-byte UIDs from legacy readers. Stored token serials are not affected.
-TOKEN_ID_MAX_LENGTH = None
+# While machines run firmware that sends only the first 8 characters of longer
+# tag UIDs (old firmware) next to firmware that sends the full UID: a token ID
+# and a stored serial also match if the shorter one has this length and starts
+# the longer one. A full UID that matches a short serial replaces it, so the
+# tokens get their full UIDs over time. Set it to None once all machines run
+# the new firmware: until then, a tag whose UID merely starts like a short serial
+# takes that token over.
+TOKEN_ID_LEGACY_LENGTH = 8

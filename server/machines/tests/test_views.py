@@ -436,6 +436,33 @@ class MachineSettingsFormTests(TestCase):
         machine = Machine.objects.get(name="Test")
         self.assertEqual(machine.times.count(), 1)
 
+    def test_time_passing_midnight_is_rejected(self):
+        data = minimal_machine_data(**time_formset_data(total=1))
+        data.update({
+            "times-0-weekdays": ["0"],
+            "times-0-start_time": "22:00",
+            "times-0-end_time": "02:00",
+        })
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("end_time", response.context["formset"].errors[0])
+        self.assertEqual(self.machine.times.count(), 0)
+
+    def test_duplicate_compartment_id_is_rejected(self):
+        self.machine.type = "lock_group"
+        self.machine.save()
+        Machine.objects.create(name="a", parent=self.machine, compartment_id="1")
+        data = minimal_machine_data(
+            name="b", type="compartment", parent=str(self.machine.pk),
+            compartment_id="1", **time_formset_data(total=0),
+        )
+        response = self.client.post(reverse("machines:create"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Machine.objects.filter(name="b").exists())
+        # Compartments without an ID don't clash.
+        Machine.objects.create(name="c", parent=self.machine, compartment_id="")
+        Machine.objects.create(name="d", parent=self.machine, compartment_id="")
+
     def test_invalid_formset_flags_schedule_section(self):
         data = minimal_machine_data(name="changed", **time_formset_data(total=1))
         data.update({
@@ -522,6 +549,29 @@ class MachineStatusPartialViewTests(TestCase):
         self.assertEqual(response.context["status"], "enabled")
         self.assertTrue(response.context["verified"])
         mock_get.assert_called_once_with(machine.pk)
+
+    def test_locker_offers_compartments_and_lock_offers_unlock(self):
+        user = User.objects.create_superuser(email="admin@example.com", password="pass")
+        self.client.force_login(user)
+        locker = Machine.objects.create(
+            mac_address="aa:bb:cc:dd:ee:ff", hostname="m", name="m", type="lock_group"
+        )
+        status = {
+            "state": "standby",
+            "verified": True,
+            "compartments": [{"id": "3", "name": "Drawer", "locked": False}],
+        }
+        with patch("machines.views.bridge.get_status", return_value=status):
+            response = self.client.get(reverse("machines:status", kwargs={"pk": locker.pk}))
+            locker.type = "lock"
+            locker.save()
+            lock_response = self.client.get(reverse("machines:status", kwargs={"pk": locker.pk}))
+        self.assertContains(response, '"compartment": "3"')
+        self.assertContains(response, "Open Drawer")
+        self.assertContains(response, 'id="compartment_state_3"')
+        self.assertNotContains(response, "enable_command")
+        self.assertContains(lock_response, "unlock_command")
+        self.assertNotContains(lock_response, "disable_command")
 
     def test_manager_not_running_shows_disconnected(self):
         user = User.objects.create_superuser(email="admin@example.com", password="pass")
@@ -781,3 +831,22 @@ class QualifyMachineViewSearchInputTests(TestCase):
         )
         response = self.client.get(reverse("machines:qualify", kwargs={"pk": machine.pk}))
         self.assertContains(response, 'id="id_person_search" name="term"')
+
+
+class MachineLogViewTests(TestCase):
+    def setUp(self):
+        self.machine = Machine.objects.create(name="Laser")
+        self.user = User.objects.create_user(email="user@example.com", password="pass")
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="view_machine"),
+            Permission.objects.get(codename="view_machine_state"),
+        )
+        self.client.force_login(self.user)
+        self.url = reverse("machines:logs", args=[self.machine.pk])
+
+    def test_needs_view_machine_logs(self):
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_allowed_with_view_machine_logs(self):
+        self.user.user_permissions.add(Permission.objects.get(codename="view_machine_logs"))
+        self.assertEqual(self.client.get(self.url).status_code, 200)

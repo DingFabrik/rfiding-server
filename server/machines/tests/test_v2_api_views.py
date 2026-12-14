@@ -1,14 +1,13 @@
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from access_log.models import LOG_TYPE_DISABLED, LOG_TYPE_ENABLED, AccessLog
-from machines.api.common import truncate_token_id
 from machines.esphome import bridge
 from machines.models import Machine, MachineControlKey, MachineRegistrationRequest
 from people.models import Person
@@ -182,46 +181,7 @@ class CheckMachineAccessViewV2Tests(APITestCase):
         self.assertEqual(response.data["error"], "Internal error")
 
 
-    @override_settings(TOKEN_ID_MAX_LENGTH=8)
-    def test_long_token_id_is_truncated_for_lookup(self):
-        Token.objects.create(serial="04a1b2c3", person=self.person)
-        response = self.client.get(
-            self.url,
-            {"mac_address": "aabbccddeeff", "tokenUid": "04A1B2C3D4E5F6"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["access"], 1)
-
-    @override_settings(TOKEN_ID_MAX_LENGTH=8)
-    def test_unknown_long_token_id_is_saved_truncated(self):
-        response = self.client.get(
-            self.url,
-            {"mac_address": "aabbccddeeff", "tokenUid": "04a1b2c3d4e5f6"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(
-            list(UnknownToken.objects.values_list("serial", flat=True)), ["04a1b2c3"]
-        )
-
-    @override_settings(TOKEN_ID_MAX_LENGTH=8)
-    def test_short_token_id_is_unchanged(self):
-        response = self.client.get(
-            self.url,
-            {"mac_address": "aabbccddeeff", "tokenUid": "456"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-    @override_settings(TOKEN_ID_MAX_LENGTH=8)
-    def test_stored_serials_are_not_truncated(self):
-        token = Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
-        token.refresh_from_db()
-        self.assertEqual(token.serial, "04a1b2c3d4e5f6")
-
-    @override_settings(TOKEN_ID_MAX_LENGTH=None)
-    def test_without_max_length_token_id_is_used_as_sent(self):
+    def test_unknown_token_id_is_saved_as_sent(self):
         self.client.get(
             self.url,
             {"mac_address": "aabbccddeeff", "tokenUid": "04a1b2c3d4e5f6"},
@@ -233,16 +193,94 @@ class CheckMachineAccessViewV2Tests(APITestCase):
         )
 
 
-class TruncateTokenIdTests(SimpleTestCase):
-    @override_settings(TOKEN_ID_MAX_LENGTH=8)
-    def test_truncates_to_max_length(self):
-        self.assertEqual(truncate_token_id("04a1b2c3d4e5f6"), "04a1b2c3")
-        self.assertEqual(truncate_token_id("04a1b2c3"), "04a1b2c3")
-        self.assertEqual(truncate_token_id("456"), "456")
+@override_settings(TOKEN_ID_LEGACY_LENGTH=8)
+class LegacyTokenIdTests(APITestCase):
+    """Firmware that sends full tag UIDs next to old firmware that sends 8 characters."""
 
-    @override_settings(TOKEN_ID_MAX_LENGTH=None)
-    def test_disabled_by_default(self):
-        self.assertEqual(truncate_token_id("04a1b2c3d4e5f6"), "04a1b2c3d4e5f6")
+    url = reverse("api:v2:machine_check")
+
+    def setUp(self):
+        Machine.objects.create(
+            mac_address="aa:bb:cc:dd:ee:ff",
+            hostname="test",
+            name="test",
+            needs_qualification=False,
+        )
+        self.person = Person.objects.create(name="test", email="test@example.com")
+
+    def check(self, token_id, **params):
+        return self.client.get(
+            self.url, {"mac_address": "aabbccddeeff", "tokenUid": token_id, **params}
+        )
+
+    def test_full_uid_matches_short_serial_and_replaces_it(self):
+        token = Token.objects.create(serial="04a1b2c3", person=self.person)
+        self.assertEqual(self.check("04A1B2C3D4E5F6").status_code, status.HTTP_200_OK)
+        token.refresh_from_db()
+        self.assertEqual(token.serial, "04a1b2c3d4e5f6")
+
+    def test_short_id_from_old_firmware_matches_full_serial(self):
+        Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
+        self.assertEqual(self.check("04A1B2C3").status_code, status.HTTP_200_OK)
+
+    def test_short_id_matching_several_serials_is_refused(self):
+        Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
+        Token.objects.create(serial="04a1b2c3aaaaaa", person=self.person)
+        self.assertEqual(self.check("04A1B2C3").status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_exact_match_wins_over_prefix(self):
+        Token.objects.create(serial="04a1b2c3", person=self.person, is_active=False)
+        Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
+        self.assertEqual(self.check("04A1B2C3").status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_other_full_uid_with_same_start_does_not_match_full_serial(self):
+        Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
+        self.assertEqual(
+            self.check("04A1B2C3FFFFFF").status_code, status.HTTP_403_FORBIDDEN
+        )
+
+    @override_settings(TOKEN_ID_LEGACY_LENGTH=None)
+    def test_no_prefix_match_after_the_transition(self):
+        Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
+        self.assertEqual(self.check("04A1B2C3").status_code, status.HTTP_403_FORBIDDEN)
+        Token.objects.create(serial="05a1b2c3", person=self.person)
+        self.assertEqual(
+            self.check("05A1B2C3D4E5F6").status_code, status.HTTP_403_FORBIDDEN
+        )
+
+    def test_tag_type_is_learned_then_enforced(self):
+        token = Token.objects.create(serial="04a1b2c3", person=self.person)
+        self.assertEqual(
+            self.check("04A1B2C3", tagType="mifare_classic").status_code,
+            status.HTTP_200_OK,
+        )
+        token.refresh_from_db()
+        self.assertEqual(token.tag_type, "mifare_classic")
+        self.assertEqual(
+            self.check("04A1B2C3", tagType="type_2").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            AccessLog.objects.latest("timestamp").unsuccessful_reason,
+            "tag_type_mismatch",
+        )
+
+    def test_unknown_tag_type_value_is_not_stored(self):
+        token = Token.objects.create(serial="04a1b2c3", person=self.person)
+        self.assertEqual(self.check("04A1B2C3", tagType="x").status_code, status.HTTP_200_OK)
+        token.refresh_from_db()
+        self.assertEqual(token.tag_type, "")
+
+    def test_made_up_long_id_does_not_replace_short_serial(self):
+        token = Token.objects.create(serial="04a1b2c3", person=self.person)
+        self.check("04A1B2C3ZZ")
+        token.refresh_from_db()
+        self.assertEqual(token.serial, "04a1b2c3")
+
+    def test_missing_tag_type_from_old_firmware_is_accepted(self):
+        Token.objects.create(serial="04a1b2c3", person=self.person, tag_type="mifare_classic")
+        self.assertEqual(self.check("04A1B2C3").status_code, status.HTTP_200_OK)
+
 
 class MachineDisableViewTests(APITestCase):
     url = reverse("api:v2:machine_disable")
@@ -343,16 +381,14 @@ class MachineControlViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_rejects_invalid_control_key(self):
-        response = self.client.post(
-            self.url,
-            {
-                "mac_address": "aabbccddeeff",
-                "action": "enable",
-                "control_key": "00000000-0000-0000-0000-000000000000",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        for key in ("00000000-0000-0000-0000-000000000000", "not-a-uuid"):
+            with self.subTest(key=key):
+                response = self.client.post(
+                    self.url,
+                    {"mac_address": "aabbccddeeff", "action": "enable", "control_key": key},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_rejects_invalid_action(self):
         response = self.client.post(
@@ -378,7 +414,7 @@ class MachineControlViewTests(APITestCase):
                 format="json",
             )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        mock_send.assert_called_once_with(self.machine.pk, "enable")
+        mock_send.assert_called_once_with(self.machine.pk, "enable", None)
 
     def test_manager_unavailable_is_service_unavailable(self):
         response = self.client.post(

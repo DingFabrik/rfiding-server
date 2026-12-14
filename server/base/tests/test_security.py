@@ -336,7 +336,7 @@ class MachineApiInputTests(APITestCase):
                 format="json",
             )
         self.assertEqual(response.status_code, 200)
-        send.assert_called_once_with(machine.pk, "restart")
+        send.assert_called_once_with(machine.pk, "restart", None)
 
     def test_register_ignores_invalid_ip_address(self):
         self.client.post(

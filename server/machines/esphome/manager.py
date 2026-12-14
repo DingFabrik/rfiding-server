@@ -192,7 +192,9 @@ class DeviceManager:
         return connection
 
     async def _handle_command(self, message):
-        await self._connection(message).run_command(message.get("command"))
+        await self._connection(message).run_command(
+            message.get("command"), message.get("compartment")
+        )
 
     async def _handle_status(self, message):
         return {"status": self._connection(message).status()}

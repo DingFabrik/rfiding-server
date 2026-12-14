@@ -117,7 +117,19 @@ class DeviceConnection:
             "power": self.states.get(protocol.ENTITY_POWER),
             "error_message": self.states.get(protocol.ENTITY_ERROR_MESSAGE),
             "firmware_version": self.firmware_version,
+            # The firmware numbers compartments, so only numeric IDs can be opened.
+            "compartments": [
+                {**compartment, "locked": self._compartment_locked(compartment["id"])}
+                for compartment in self.settings.config.get("compartments", [])
+                if compartment["id"].isdigit()
+            ],
         }
+
+    def _compartment_locked(self, compartment_id):
+        """True/False from the compartment's lock sensor, None if unknown."""
+        if not self.connected:
+            return None
+        return self.states.get(protocol.compartment_locked_entity(compartment_id))
 
     # Connection lifecycle
 
@@ -181,7 +193,7 @@ class DeviceConnection:
         if object_id in (protocol.ENTITY_CHALLENGE, protocol.ENTITY_SERVER_VERIFIED):
             if not self.verified:
                 self._spawn(self.authenticate())
-        if object_id in STATUS_ENTITIES:
+        if object_id in STATUS_ENTITIES or object_id.startswith("compartment_"):
             self._spawn(self.manager.publish_status(self))
 
     def _on_service_call(self, call: HomeassistantServiceCall):
@@ -285,10 +297,18 @@ class DeviceConnection:
             return False
         return True
 
-    async def run_command(self, command):
+    async def run_command(self, command, compartment=None):
         if command not in protocol.COMMANDS:
             raise CommandError(f"Unknown command {command}")
         if command == protocol.ACTION_RELOAD_CONFIG and await self.push_config():
+            return
+        if command == protocol.ACTION_OPEN_COMPARTMENT:
+            # JSON clients of the control API may send the ID as a number.
+            compartment = None if compartment is None else str(compartment)
+            known = {c["id"] for c in self.settings.config.get("compartments", [])}
+            if compartment not in known or not compartment.isdigit():
+                raise CommandError(f"Unknown compartment {compartment}")
+            await self.call_action(command, {"compartment": int(compartment)})
             return
         await self.call_action(command)
 

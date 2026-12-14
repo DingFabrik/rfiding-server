@@ -62,6 +62,19 @@ class UnsuccessfulReasonLoggingTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertLogged(UnsuccessfulReason.UNKNOWN_COMPARTMENT)
 
+    def test_inactive_compartment(self):
+        if not self.supports_compartments:
+            self.skipTest("API version has no compartments")
+        Machine.objects.create(
+            name="drawer",
+            parent=self.machine,
+            compartment_id="7",
+            state=Machine.MachineStatus.INACTIVE,
+        )
+        response = self.check(compartmentID="7")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertLogged(UnsuccessfulReason.UNKNOWN_COMPARTMENT)
+
     def test_lock_group(self):
         self.machine.type = "lock_group"
         self.machine.save()

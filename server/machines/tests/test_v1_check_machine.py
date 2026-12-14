@@ -48,8 +48,8 @@ class V1CheckMachineTests(APITestCase):
         response = self.client.get(V1CheckMachineTests.url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-    @override_settings(TOKEN_ID_MAX_LENGTH=8)
-    def test_long_token_id_is_truncated_for_lookup(self):
+    @override_settings(TOKEN_ID_LEGACY_LENGTH=8)
+    def test_full_uid_matches_short_serial(self):
         Machine.objects.create(
             mac_address="aa:bb:cc:dd:ee:ff", hostname="test", name="test",
             needs_qualification=False,

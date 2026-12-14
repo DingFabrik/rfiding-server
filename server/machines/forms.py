@@ -62,6 +62,13 @@ class ConfigureMachineTimeForm(forms.ModelForm):
         model = MachineTime
         fields = ["weekdays", "start_time", "end_time"]
 
+    def clean(self):
+        cleaned_data = super().clean()
+        start, end = cleaned_data.get("start_time"), cleaned_data.get("end_time")
+        if start is not None and end is not None and end <= start:
+            self.add_error("end_time", MachineTime.END_BEFORE_START_ERROR)
+        return cleaned_data
+
 
 MachineTimeFormset = forms.modelformset_factory(
     MachineTime, extra=0, max_num=7, can_delete=True, form=ConfigureMachineTimeForm

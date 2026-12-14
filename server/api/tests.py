@@ -9,6 +9,7 @@ from drf_spectacular.drainage import GENERATOR_STATS
 from oauth2_provider.models import AccessToken
 from rest_framework.test import APIClient
 
+from machines.models import Machine, MachineTime
 from people.models import Person
 from tokens.models import Token
 from users.models import RFIDingUser, UserWidget
@@ -277,15 +278,52 @@ class TokenPersonFilterTests(TestCase):
         )
         self.ada = Person.objects.create(name="Ada", email="ada@example.com", slack_email="ada")
         self.bob = Person.objects.create(name="Bob", email="bob@example.com", slack_email="bob")
-        Token.objects.create(serial="AAAA", person=self.ada, purpose="Card")
-        Token.objects.create(serial="BBBB", person=self.bob, purpose="Card")
+        Token.objects.create(serial="aaaa", person=self.ada, purpose="Card")
+        Token.objects.create(serial="bbbb", person=self.bob, purpose="Card")
         self.client = APIClient()
         authenticate(self.client, self.user)
 
     def test_filters_by_person(self):
         response = self.client.get("/api/rest/v1/tokens/", {"person": self.ada.pk})
-        self.assertEqual([t["serial"] for t in response.json()["results"]], ["AAAA"])
+        self.assertEqual([t["serial"] for t in response.json()["results"]], ["aaaa"])
 
     def test_without_filter_lists_all(self):
         response = self.client.get("/api/rest/v1/tokens/")
         self.assertEqual(response.json()["count"], 2)
+
+
+class MachineTimeApiTests(TestCase):
+    url = "/api/rest/v1/machine-times/"
+
+    def setUp(self):
+        self.user = RFIDingUser.objects.create_superuser(
+            email="admin@example.com", password="password"
+        )
+        self.machine = Machine.objects.create(name="Laser")
+        self.client = APIClient()
+        authenticate(self.client, self.user)
+
+    def post(self, weekdays, start="08:00", end="18:00"):
+        return self.client.post(
+            self.url,
+            {"machine": self.machine.pk, "weekdays": weekdays, "start_time": start, "end_time": end},
+            format="json",
+        )
+
+    def test_saves_valid_weekdays(self):
+        response = self.post([0, 4])
+        self.assertEqual(response.status_code, 201, response.json())
+        self.assertEqual(response.json()["weekdays"], [0, 4])
+        self.assertEqual(MachineTime.objects.get().weekdays, [0, 4])
+
+    def test_rejects_invalid_weekdays(self):
+        # "mon" used to be stored as m,o,n and then broke every access check.
+        for weekdays in ("mon", [9], []):
+            with self.subTest(weekdays=weekdays):
+                self.assertEqual(self.post(weekdays).status_code, 400)
+        self.assertFalse(MachineTime.objects.exists())
+
+    def test_rejects_end_before_start(self):
+        response = self.post([0], start="18:00", end="08:00")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("end_time", response.json())

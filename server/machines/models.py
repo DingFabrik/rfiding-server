@@ -250,6 +250,17 @@ class Machine(TimestampedModel):
         indexes = [
             models.Index(fields=["name"]),
         ]
+        constraints = [
+            # Access checks look a compartment up by its ID within the locker.
+            models.UniqueConstraint(
+                fields=["parent", "compartment_id"],
+                condition=~models.Q(compartment_id=""),
+                name="unique_compartment_id_per_locker",
+                violation_error_message=_(
+                    "This locker already has a compartment with this ID."
+                ),
+            ),
+        ]
         permissions = (
             ("view_machine_state", _("View Machine State")),
             ("view_machine_logs", _("View Machine Logs")),
@@ -299,17 +310,6 @@ class Machine(TimestampedModel):
     def get_absolute_url(self):
         return reverse("machines:detail", kwargs={"pk": self.pk})
 
-    def is_now_valid_time(self):
-        if not self.times.all():
-            return True
-        now = datetime.datetime.now()
-        return (
-            self.times.filter(weekdays__contains=now.weekday())
-            .filter(start_time__lte=now.time())
-            .filter(end_time__gte=now.time())
-            .exists()
-        )
-
     @staticmethod
     def get_valid_end_time_for_times(times):
         # A machine has only a few times: one query, then match them here.
@@ -333,11 +333,13 @@ class Machine(TimestampedModel):
         query = MachineTime.objects.filter(machine_id=machine_id)
         return Machine.get_valid_end_time_for_times(query)
 
-    def get_valid_end_time(self):
-        return Machine.get_valid_end_time_for_times(self.times)
-
 
 class MachineTime(TimestampedModel):
+    # Access checks match start <= now <= end, so 22:00-02:00 never matches.
+    END_BEFORE_START_ERROR = _(
+        "The end time has to be after the start time. Split times that pass midnight into two."
+    )
+
     machine = models.ForeignKey(Machine, on_delete=models.CASCADE, related_name="times")
     weekdays = WeekdayField(verbose_name=_("Weekdays"))
     start_time = models.TimeField(verbose_name=_("Start Time"))

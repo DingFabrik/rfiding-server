@@ -115,4 +115,10 @@ class SpaceSecretConsumerTests(TransactionTestCase):
         )
         response = json.loads(await communicator.receive_from())
         self.assertEqual(response, {"error": "missing state"})
+        await communicator.send_to(
+            text_data=json.dumps({"method": "change_state", "secret": "test-secret", "state": "maybe"})
+        )
+        response = json.loads(await communicator.receive_from())
+        self.assertEqual(response, {"error": "invalid state"})
+        self.assertFalse(await SpaceState.objects.aexists())
         await communicator.disconnect()

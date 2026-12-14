@@ -51,6 +51,18 @@ class Token(TimestampedModel):
     purpose = models.CharField(max_length=100, verbose_name=_("Purpose"))
     type = models.ForeignKey(TokenType, on_delete=models.CASCADE, null=True, verbose_name=_("Type"))
     label_id = models.IntegerField(null=True, blank=True, verbose_name=_("Label ID"))
+    # Reported by the reader, e.g. "mifare_classic". Learned on the first access check
+    # that reports it; a tag reported as another type is refused. Clear it after
+    # replacing a tag with one of another type that has the same UID.
+    tag_type = models.CharField(
+        max_length=30,
+        blank=True,
+        verbose_name=_("Tag Type"),
+        help_text=_(
+            "Set by the first access check. Tags of another type are refused; "
+            "clear it when the tag is replaced."
+        ),
+    )
     notes = models.TextField(null=True, blank=True, verbose_name=_("Notes"))
     is_active = models.BooleanField(default=True, verbose_name=_("Is Active"))
     archived = models.DateTimeField(null=True, blank=True, verbose_name=_("Archived"))
@@ -76,11 +88,31 @@ class Token(TimestampedModel):
     def toggle_active(self):
         return toggle_active(self)
 
+    def clean(self):
+        # Machines send serials in lower case; also runs before the form checks uniqueness.
+        self.serial = self.serial.lower()
+
+    def validate_constraints(self, exclude=None):
+        # `archived` is never a form field, but it decides whether the serial must be unique.
+        super().validate_constraints(exclude=set(exclude or ()) - {"archived"})
+
+    def save(self, *args, **kwargs):
+        self.serial = self.serial.lower()
+        super().save(*args, **kwargs)
+
     class Meta:
         verbose_name = _("Token")
         verbose_name_plural = _("Tokens")
         ordering = ["serial"]
-        unique_together = ("serial", "archived")
+        constraints = [
+            # A NULL `archived` never collides in SQL, so unique_together can't do this.
+            models.UniqueConstraint(
+                fields=["serial"],
+                condition=models.Q(archived__isnull=True),
+                name="unique_active_token_serial",
+                violation_error_message=_("An active token with this serial already exists."),
+            ),
+        ]
 
 
 class UnknownToken(TimestampedModel):
@@ -101,6 +133,10 @@ class BlacklistedToken(TimestampedModel):
 
     def __str__(self):
         return f"{self.serial}"
+
+    def save(self, *args, **kwargs):
+        self.serial = self.serial.lower()
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = _("Blacklisted Token")

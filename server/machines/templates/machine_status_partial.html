@@ -42,6 +42,23 @@
     href="#"
     hx-vals='{"command": "restart"}'
     ws-send><i data-lucide="rotate-cw" class="w-4 h-4"></i>{% trans "Restart Machine" %}</a></li>
+  {% if machine_type == 'lock_group' %}
+  <li class="menu-title">{% trans "Open compartment" %}</li>
+  {% for compartment in compartments %}
+  <li class="{% if status != 'standby' %}menu-disabled tooltip tooltip-left {% endif %}" {% if status != 'standby' %}data-tip="{% trans 'Only available in standby' %}"{% endif %}><a
+    href="#"
+    hx-vals='{"command": "open_compartment", "compartment": "{{ compartment.id }}"}'
+    ws-send><i data-lucide="door-open" class="w-4 h-4"></i>{% blocktrans with name=compartment.name %}Open {{ name }}{% endblocktrans %}</a></li>
+  {% empty %}
+  <li class="menu-disabled"><span>{% trans "No compartments" %}</span></li>
+  {% endfor %}
+  {% elif machine_type == 'lock' %}
+  <li class="{% if status != 'standby' %}menu-disabled tooltip tooltip-left {% endif %}" {% if status != 'standby' %}data-tip="{% trans 'Only available in standby' %}"{% endif %}><a
+    id="unlock_command"
+    href="#"
+    hx-vals='{"command": "enable"}'
+    ws-send><i data-lucide="lock-open" class="w-4 h-4"></i>{% trans "Unlock" %}</a></li>
+  {% else %}
   <li class="{% if status != 'standby' %}menu-disabled tooltip tooltip-left {% endif %}" {% if status != 'standby' %}data-tip="{% trans 'Only available in standby' %}"{% endif %}><a
     id="enable_command"
     href="#"
@@ -52,5 +69,17 @@
     href="#"
     hx-vals='{"command": "disable"}'
     ws-send><i data-lucide="circle-stop" class="w-4 h-4"></i>{% trans "Disable" %}</a></li>
+  {% endif %}
   </ul>
 </div>
+{% for compartment in compartments %}
+<span id="compartment_state_{{ compartment.id }}">
+  {% if compartment.locked is True %}
+    <span class="badge badge-soft badge-sm"><i data-lucide="lock" class="w-3 h-3"></i>{% trans 'Closed' %}</span>
+  {% elif compartment.locked is False %}
+    <span class="badge badge-soft badge-sm badge-warning"><i data-lucide="door-open" class="w-3 h-3"></i>{% trans 'Open' %}</span>
+  {% else %}
+    <span class="text-base-content/60">--</span>
+  {% endif %}
+</span>
+{% endfor %}

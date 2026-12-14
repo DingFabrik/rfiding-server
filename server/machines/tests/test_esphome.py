@@ -89,20 +89,14 @@ class HandleRequestTests(TestCase):
             ).exists()
         )
 
-    @override_settings(TOKEN_ID_MAX_LENGTH=6)
-    def test_check_access_truncates_long_token_id(self):
-        result = handle_request(
-            self.machine.pk, protocol.REQUEST_CHECK_ACCESS, {"token": "ABC123DEF456"}
-        )
-        self.assertIs(result["access"], True)
-
-    @override_settings(TOKEN_ID_MAX_LENGTH=6)
-    def test_check_access_saves_unknown_token_truncated(self):
+    def test_check_access_passes_tag_type(self):
         handle_request(
-            self.machine.pk, protocol.REQUEST_CHECK_ACCESS, {"token": "FFEEDDCCBBAA"}
+            self.machine.pk,
+            protocol.REQUEST_CHECK_ACCESS,
+            {"token": "ABC123", "tag_type": "mifare_classic"},
         )
         self.assertEqual(
-            list(UnknownToken.objects.values_list("serial", flat=True)), ["ffeedd"]
+            Token.objects.get(serial="abc123").tag_type, "mifare_classic"
         )
 
     def test_check_access_needs_token(self):
@@ -208,6 +202,7 @@ ENTITIES = [
     entity(2, protocol.ENTITY_CHALLENGE),
     entity(3, protocol.ENTITY_SERVER_VERIFIED),
     entity(4, protocol.ENTITY_POWER),
+    entity(5, "compartment_01_locked"),
 ]
 
 SERVICES = [
@@ -215,7 +210,16 @@ SERVICES = [
     fake_service(protocol.ACTION_SET_CONFIG, args=["config"]),
     fake_service(protocol.ACTION_ENABLE, SupportsResponseType.NONE),
     fake_service(protocol.ACTION_RELOAD_CONFIG, SupportsResponseType.NONE),
+    fake_service(protocol.ACTION_OPEN_COMPARTMENT, SupportsResponseType.NONE),
 ]
+
+LOCKER_CONFIG = {
+    "compartments": [
+        {"id": "1", "name": "Top"},
+        {"id": "2", "name": "Bottom"},
+        {"id": "A", "name": "Not numbered"},
+    ]
+}
 
 
 class DeviceConnectionTests(TestCase):
@@ -395,6 +399,33 @@ class DeviceConnectionTests(TestCase):
         with self.assertRaisesMessage(CommandError, "did not answer"):
             await connection.call_action(protocol.ACTION_AUTHENTICATE, {"signature": "x"})
 
+    async def test_compartment_states_are_published(self):
+        connection = await self.connect(make_settings(config=LOCKER_CONFIG))
+        self.manager.publish_status.reset_mock()
+        connection._on_state(state(5, False))
+        await self.settle(connection)
+        self.manager.publish_status.assert_awaited_once_with(connection)
+        self.assertEqual(
+            connection.status()["compartments"],
+            [
+                {"id": "1", "name": "Top", "locked": False},
+                {"id": "2", "name": "Bottom", "locked": None},
+            ],
+        )
+        await connection._on_disconnect(False)
+        self.assertIsNone(connection.status()["compartments"][0]["locked"])
+
+    async def test_open_compartment(self):
+        connection = await self.connect(make_settings(config=LOCKER_CONFIG))
+        # The control API's JSON clients may send the ID as a number.
+        for compartment in ("2", 2):
+            await connection.run_command(protocol.ACTION_OPEN_COMPARTMENT, compartment)
+        calls = self.executed(protocol.ACTION_OPEN_COMPARTMENT)
+        self.assertEqual([call.args[1] for call in calls], [{"compartment": 2}] * 2)
+        for compartment in (None, "3", "A"):
+            with self.assertRaisesMessage(CommandError, "Unknown compartment"):
+                await connection.run_command(protocol.ACTION_OPEN_COMPARTMENT, compartment)
+
     async def test_disconnect_resets_state(self):
         connection = await self.connect()
         connection._on_state(state(2, "nonce"))
@@ -498,7 +529,7 @@ class DeviceManagerTests(TestCase):
                 "reply_channel": reply_channel,
             }
         )
-        self.manager.connections[1].run_command.assert_awaited_once_with("enable")
+        self.manager.connections[1].run_command.assert_awaited_once_with("enable", None)
         reply = await self.layer.receive(reply_channel)
         self.assertTrue(reply["ok"])
 
@@ -619,7 +650,7 @@ class BridgeTests(TestCase):
         task = await self.run_manager()
         try:
             await bridge.asend_command(1, "restart")
-            self.manager.connections[1].run_command.assert_awaited_once_with("restart")
+            self.manager.connections[1].run_command.assert_awaited_once_with("restart", None)
         finally:
             await self.stop_manager(task)
 

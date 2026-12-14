@@ -24,7 +24,6 @@ class SpaceStateConsumer(AsyncJsonWebsocketConsumer):
         return await super().disconnect(code)
 
     async def receive(self, text_data=None, bytes_data=None):
-        logger.debug("Received websocket data:", text_data)
         if (
             text_data is None
             or text_data == ""
@@ -50,7 +49,10 @@ class SpaceStateConsumer(AsyncJsonWebsocketConsumer):
             if new_state is None:
                 await self.send(json.dumps({"error": "missing state"}))
                 return
-            await aupdate_space_state(new_state)
+            try:
+                await aupdate_space_state(new_state)
+            except ValueError as e:
+                await self.send(json.dumps({"error": str(e)}))
         else:
             await self.send(json.dumps({"error": "invalid method"}))
 

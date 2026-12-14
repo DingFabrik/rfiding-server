@@ -35,6 +35,7 @@ class UnsuccessfulReason(models.TextChoices):
     MAINTENANCE = "maintenance", _("Machine in maintenance")
     MACHINE_BLOCKED = "machine_blocked", _("Machine blocked")
     SPACE_CLOSED = "space_closed", _("Space is closed")
+    TAG_TYPE_MISMATCH = "tag_type_mismatch", _("Tag type differs from the known one")
     INTERNAL_ERROR = "internal_error", _("Internal error")
 
 

@@ -43,5 +43,8 @@ class APISpaceStatusView(APIView):
             return Response(
                 {"error": "missing state"}, status=status.HTTP_400_BAD_REQUEST
             )
-        state = update_space_state(new_state)
+        try:
+            state = update_space_state(new_state)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"open": state.is_open}, status=status.HTTP_200_OK)

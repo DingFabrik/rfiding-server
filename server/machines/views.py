@@ -342,19 +342,17 @@ class MachineStatusPartialView(PermissionRequiredMixin, DetailView):
         status = bridge.get_status(self.object.pk)
         context["status"] = status["state"]
         context["verified"] = status["verified"]
+        context["compartments"] = status.get("compartments", [])
+        context["machine_type"] = self.object.type
         return context
 
 
 class MachineLogView(PartialMixin, PermissionRequiredMixin, DetailView):
-    permission_required = "machines.view_machine"
+    permission_required = ("machines.view_machine", "machines.view_machine_logs")
 
     model = Machine
     template_name = "machine_log_modal.html"
     context_object_name = "machine"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        return context
 
 class MachineQualificationsListView(BaseListView):
     permission_required = "people.view_qualification"

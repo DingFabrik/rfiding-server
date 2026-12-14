@@ -47,10 +47,15 @@ def log_access(machine, token_id, log_type, reason=None):
     Skips the task when `machine` doesn't log this type anyway. The task checks
     again, in case the setting changes before it runs.
     """
-    if is_logged(machine, log_type):
+    if not is_logged(machine, log_type):
+        return
+    try:
         save_access_log.delay(
             machine.id, token_id, log_type, timestamp=timezone.now(), reason=reason
         )
+    except Exception:
+        # The broker is down: losing a log entry beats refusing access.
+        logger.exception("Could not queue access log for machine %s", machine.id)
 
 
 def find_enabling_log(machine, token_id, timestamp):
@@ -85,7 +90,9 @@ def find_enabling_log(machine, token_id, timestamp):
 )
 def save_access_log(machine, token_id, log_type, timestamp=None, reason=None):
     if not isinstance(machine, Machine):
-        machine = Machine.objects.get(pk=machine)
+        machine = Machine.objects.filter(pk=machine).first()
+        if machine is None:
+            return
     if not is_logged(machine, log_type):
         return
     log_timestamp = timestamp or timezone.now()

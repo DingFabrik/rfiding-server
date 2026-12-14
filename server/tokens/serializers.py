@@ -1,3 +1,6 @@
+from copy import copy
+
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import Token, TokenType, UnknownToken, BlacklistedToken
@@ -14,6 +17,16 @@ class TokenSerializer(serializers.ModelSerializer):
         model = Token
         fields = "__all__"
         read_only_fields = ["archived"]
+
+    def validate_serial(self, value):
+        # DRF skips the active-serial constraint: `archived` is read-only here.
+        token = copy(self.instance) if self.instance else Token()
+        token.serial = value.lower()
+        try:
+            token.validate_constraints()
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.messages) from None
+        return token.serial
 
 
 class UnknownTokenSerializer(serializers.ModelSerializer):

@@ -1,6 +1,7 @@
 import datetime
 import hmac
 import logging
+import re
 
 from rest_framework.views import APIView
 from rest_framework import permissions, status
@@ -43,7 +44,6 @@ def formatted_mac(mac_address):
 class BaseAPIView(APIView):
     required_get_parameters = None
     required_post_parameters = None
-    required_delete_parameters = None
 
     def get_machine(self, mac_address):
         if mac_address is None:
@@ -59,18 +59,12 @@ class BaseAPIView(APIView):
             raise NotFound("Machine does not exist") from None
 
     def initial(self, request, *args, **kwargs):
-        if request.method.lower() == "get" and self.required_get_parameters:
-            for param in self.required_get_parameters:
-                if request.GET.get(param, None) is None:
-                    raise ValidationError(f"Missing {param}")
-        if request.method.lower() == "post" and self.required_post_parameters:
-            for param in self.required_post_parameters:
-                if request.data.get(param, None) is None:
-                    raise ValidationError(f"Missing {param}")
-        if request.method.lower() == "delete" and self.required_delete_parameters:
-            for param in self.required_delete_parameters:
-                if request.GET.get(param, None) is None:
-                    raise ValidationError(f"Missing {param}")
+        method = request.method.lower()
+        required = getattr(self, f"required_{method}_parameters", None) or []
+        source = request.data if method == "post" else request.GET
+        for param in required:
+            if source.get(param, None) is None:
+                raise ValidationError(f"Missing {param}")
         super().initial(request, *args, **kwargs)
 
 
@@ -125,26 +119,84 @@ def check_space_open(permission_level, token_id):
             )
 
 
-def truncate_token_id(token_id):
-    """Cut a token ID read during an access check to TOKEN_ID_MAX_LENGTH.
+# The tag types the firmware reports (components/hardware/rfid_pn532_i2c.yaml)
+TAG_TYPES = ("mifare_classic", "type_2", "unknown")
+FULL_UID = re.compile(r"[0-9a-f]{14}|[0-9a-f]{20}")
 
-    Readers report some tag types (e.g. MIFARE Ultralight's 7-byte UIDs) with a
-    longer ID than legacy devices do. Truncating here makes all devices agree on
-    one ID per tag. Stored serials are never truncated - only the ID a machine
-    sends is, before it's looked up and before it's saved as an unknown token.
+
+def match_token(queryset, token_id):
+    """Narrows queryset to the token with serial token_id.
+
+    While TOKEN_ID_LEGACY_LENGTH is set, a token ID and a serial also match if
+    the shorter one has that length and starts the longer one: old firmware
+    sends only the start of longer tag UIDs. An exact match always wins, and a
+    start that matches several tokens matches none.
     """
-    max_length = getattr(settings, "TOKEN_ID_MAX_LENGTH", None)
-    if max_length:
-        return token_id[:max_length]
-    return token_id
+    exact = queryset.filter(serial=token_id)
+    legacy_length = getattr(settings, "TOKEN_ID_LEGACY_LENGTH", None)
+    if not legacy_length or exact.exists():
+        return exact
+    if len(token_id) > legacy_length:
+        partial = queryset.filter(serial=token_id[:legacy_length])
+    elif len(token_id) == legacy_length:
+        partial = queryset.filter(serial__startswith=token_id)
+    else:
+        return exact
+    ids = list(partial.values_list("id", flat=True)[:2])
+    if len(ids) > 1:
+        logger.warning("Token ID %s matches several tokens, refusing it", token_id)
+    if len(ids) != 1:
+        return queryset.none()
+    return queryset.filter(id=ids[0])
 
 
-def check_access(machine, tokenID, compartmentID=None):
-    tokenID = truncate_token_id(tokenID)
+def upgrade_legacy_serial(token_pk, serial, token_id):
+    """Stores the full tag UID for a token enrolled with the short ID of old firmware.
+
+    Once every token has its full UID, TOKEN_ID_LEGACY_LENGTH can be turned off.
+    """
+    # Only the full UIDs firmware sends (7 or 10 bytes in hex), so a made-up ID
+    # sent to the API can't take a token over
+    if len(token_id) <= len(serial) or not FULL_UID.fullmatch(token_id):
+        return
+    token = Token.objects.get(pk=token_pk)
+    token.serial = token_id
+    # save() so the audit log records the change
+    token.save(update_fields=["serial", "updated"])
+    logger.info("Stored the full ID %s for token %s", token_id, serial)
+
+
+def check_tag_type(token, tag_type):
+    """Refuses a tag whose type differs from the one first seen with its UID.
+
+    A copy that only has the UID usually reports a different type. The type is
+    learned on the first check that reports one; old firmware doesn't send it.
+    """
+    # Anything else isn't from our firmware; ignore it rather than store it
+    if tag_type not in TAG_TYPES:
+        return
+    if not token["tag_type"]:
+        Token.objects.filter(pk=token["id"]).update(tag_type=tag_type)
+        return
+    if token["tag_type"] != tag_type:
+        logger.warning(
+            "Token %s reported as %s, but known as %s",
+            token["serial"],
+            tag_type,
+            token["tag_type"],
+        )
+        raise AccessDenied(
+            "No Access!", UnsuccessfulReason.TAG_TYPE_MISMATCH, token["id"]
+        )
+
+
+def check_access(machine, tokenID, compartmentID=None, tag_type=None):
     checked_machine = machine
     if compartmentID is not None:
         try:
-            checked_machine = machine.children.get(compartment_id=compartmentID)
+            checked_machine = machine.children.exclude(
+                state=Machine.MachineStatus.INACTIVE
+            ).get(compartment_id=compartmentID)
         except Machine.DoesNotExist:
             raise AccessNotFound(
                 "Machine does not exist", UnsuccessfulReason.UNKNOWN_COMPARTMENT
@@ -160,16 +212,18 @@ def check_access(machine, tokenID, compartmentID=None):
         raise AccessDenied("Machine is restricted", UnsuccessfulReason.OUTSIDE_HOURS)
 
     try:
-        token = Token.objects.values(
-            "id", "person__id", "person__is_system_maintainer"
-        ).get(
-            serial=tokenID, archived=None, is_active=True, person__is_active=True
-        )
+        # Matched among all current tokens first, so a deactivated token's exact
+        # serial can't fall through to another token by prefix
+        token = match_token(Token.objects.filter(archived=None), tokenID).filter(
+            is_active=True, person__is_active=True
+        ).values(
+            "id", "serial", "tag_type", "person__id", "person__is_system_maintainer"
+        ).get()
     except Token.DoesNotExist:
         serial_max_length = Token._meta.get_field("serial").max_length
         if (
             len(tokenID) <= serial_max_length
-            and not BlacklistedToken.objects.filter(serial=tokenID).exists()
+            and not match_token(BlacklistedToken.objects.all(), tokenID).exists()
         ):
             UnknownToken.objects.get_or_create(serial=tokenID, machine_id=checked_machine.id)
         # The token may exist but be archived/deactivated or belong to an inactive person.
@@ -177,13 +231,17 @@ def check_access(machine, tokenID, compartmentID=None):
         # without access, so the API can't be used to probe which serials exist.
         # The precise reason is still written to the access log.
         inactive_token_id = (
-            Token.objects.filter(serial=tokenID).values_list("id", flat=True).first()
+            match_token(Token.objects.all(), tokenID)
+            .values_list("id", flat=True)
+            .first()
         )
         if inactive_token_id is not None:
             raise AccessDenied(
                 "No Access!", UnsuccessfulReason.INACTIVE_TOKEN, inactive_token_id
             ) from None
         raise AccessDenied("No Access!", UnsuccessfulReason.UNKNOWN_TOKEN) from None
+    check_tag_type(token, tag_type)
+    upgrade_legacy_serial(token["id"], token["serial"], tokenID)
 
     def log_enabled():
         machine_type = checked_machine.type
@@ -252,7 +310,7 @@ def check_access(machine, tokenID, compartmentID=None):
     }
 
 
-def run_access_check(machine, tokenID, compartmentID=None):
+def run_access_check(machine, tokenID, compartmentID=None, tag_type=None):
     """Runs check_access and returns (http_status, data).
 
     Denied attempts are written to the access log together with the reason.
@@ -262,7 +320,7 @@ def run_access_check(machine, tokenID, compartmentID=None):
     reason = UnsuccessfulReason.INTERNAL_ERROR
     token_id = None
     try:
-        return_data = check_access(machine, tokenID, compartmentID)
+        return_data = check_access(machine, tokenID, compartmentID, tag_type)
         was_successful = True
         return status.HTTP_200_OK, return_data
     except PermissionDenied as e:
@@ -281,9 +339,9 @@ def run_access_check(machine, tokenID, compartmentID=None):
             log_access(machine, token_id, LOG_TYPE_UNSUCCESSFUL, reason=reason)
 
 
-def check_access_response(machine, tokenID, compartmentID=None):
+def check_access_response(machine, tokenID, compartmentID=None, tag_type=None):
     """Runs check_access and turns the outcome into an API response."""
-    status_code, data = run_access_check(machine, tokenID, compartmentID)
+    status_code, data = run_access_check(machine, tokenID, compartmentID, tag_type)
     return Response(data, status=status_code)
 
 
@@ -335,7 +393,7 @@ def log_machine_disabled(machine, compartmentID=None, tokenID=None):
     token_id = None
     if tokenID:
         token_id = (
-            Token.objects.filter(serial=truncate_token_id(tokenID.lower()))
+            match_token(Token.objects.all(), tokenID.lower())
             .values_list("id", flat=True)
             .first()
         )

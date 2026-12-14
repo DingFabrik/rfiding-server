@@ -1,5 +1,7 @@
 import ipaddress
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+
 from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
 from rest_framework import status, permissions
@@ -103,7 +105,9 @@ class CheckMachineAccessView(BaseAPIView):
         tokenID = request.GET.get("tokenUid", None).lower()
         compartmentID = request.GET.get("compartmentID", None)
 
-        return check_access_response(self.machine, tokenID, compartmentID)
+        return check_access_response(
+            self.machine, tokenID, compartmentID, request.GET.get("tagType") or None
+        )
 
 class MachineDisableView(BaseAPIView):
     permission_classes = [MachineApiKeyPermission]
@@ -127,7 +131,11 @@ class MachineControlView(BaseAPIView):
                 {"error": "Machine does not have API enabled"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if not self.machine.control_keys.filter(key=request.data["control_key"]).exists():
+        try:
+            key_valid = self.machine.control_keys.filter(key=request.data["control_key"]).exists()
+        except DjangoValidationError:  # not a UUID
+            key_valid = False
+        if not key_valid:
             return Response(
                 {"error": "Invalid control key"},
                 status=status.HTTP_403_FORBIDDEN,
@@ -139,7 +147,9 @@ class MachineControlView(BaseAPIView):
             )
 
         try:
-            bridge.send_command(self.machine.pk, action)
+            bridge.send_command(
+                self.machine.pk, action, request.data.get("compartment")
+            )
         except bridge.ManagerUnavailable as e:
             return Response(
                 {"error": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE

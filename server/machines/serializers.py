@@ -20,9 +20,21 @@ class MachineSerializer(serializers.ModelSerializer):
 
 
 class MachineTimeSerializer(serializers.ModelSerializer):
+    # The model field is text underneath: without this, "mon" is saved and breaks every read.
+    weekdays = serializers.ListField(
+        child=serializers.ChoiceField(choices=range(7)), allow_empty=False
+    )
+
     class Meta:
         model = MachineTime
         fields = ["id", "machine", "weekdays", "start_time", "end_time"]
+
+    def validate(self, attrs):
+        start = attrs.get("start_time", getattr(self.instance, "start_time", None))
+        end = attrs.get("end_time", getattr(self.instance, "end_time", None))
+        if start is not None and end is not None and end <= start:
+            raise serializers.ValidationError({"end_time": MachineTime.END_BEFORE_START_ERROR})
+        return attrs
 
 
 class MachineRegistrationRequestSerializer(serializers.ModelSerializer):

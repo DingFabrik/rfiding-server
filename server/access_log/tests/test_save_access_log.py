@@ -1,6 +1,9 @@
 from datetime import timedelta
 
+from unittest.mock import patch
+
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from access_log.models import LOG_TYPE_BOOTED, LOG_TYPE_DISABLED, LOG_TYPE_ENABLED, AccessLog
@@ -81,3 +84,29 @@ class TimestampTests(TestCase):
         before = timezone.now()
         log = AccessLog.objects.create(machine=machine, type=LOG_TYPE_BOOTED)
         self.assertGreaterEqual(log.timestamp, before)
+
+
+class BrokerFailureTests(TestCase):
+    def setUp(self):
+        self.machine = Machine.objects.create(
+            mac_address="aa:bb:cc:dd:ee:ff", hostname="m", name="m",
+            needs_qualification=False, log_enabled=True, log_unsuccessful=True,
+        )
+        person = Person.objects.create(name="Ada", email="ada@example.com")
+        Token.objects.create(serial="ada", person=person)
+
+    def test_access_is_granted_when_the_log_cannot_be_queued(self):
+        with patch(
+            "access_log.tasks.save_access_log.delay", side_effect=ConnectionError
+        ), self.assertLogs("access_log.tasks", "ERROR"):
+            response = self.client.get(
+                reverse("api:v2:machine_check"),
+                {"mac_address": "aabbccddeeff", "tokenUid": "ada"},
+            )
+        self.assertEqual(response.status_code, 200)
+
+    def test_deleted_machine_is_ignored(self):
+        pk = self.machine.pk
+        self.machine.delete()
+        save_access_log(pk, None, LOG_TYPE_BOOTED)
+        self.assertFalse(AccessLog.objects.exists())

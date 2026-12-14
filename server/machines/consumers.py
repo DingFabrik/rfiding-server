@@ -23,10 +23,8 @@ async def get_machine(scope):
         return None
 
 
-async def can_view_state(user):
-    return user.is_authenticated and await sync_to_async(user.has_perm)(
-        "machines.view_machine_state"
-    )
+async def has_perm(user, perm):
+    return user.is_authenticated and await sync_to_async(user.has_perm)(perm)
 
 
 class MachineStateConsumer(AsyncJsonWebsocketConsumer):
@@ -37,7 +35,7 @@ class MachineStateConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self):
         user = self.scope["user"]
-        if not await can_view_state(user):
+        if not await has_perm(user, "machines.view_machine_state"):
             return await self.close()
         self.machine = await get_machine(self.scope)
         if self.machine is None:
@@ -59,7 +57,9 @@ class MachineStateConsumer(AsyncJsonWebsocketConsumer):
         if command is None or not self.can_send_commands:
             return
         try:
-            await bridge.asend_command(self.machine.pk, command)
+            await bridge.asend_command(
+                self.machine.pk, command, content.get("compartment")
+            )
         except (ValueError, bridge.ManagerUnavailable, bridge.CommandFailed) as e:
             logger.warning("Command %s for %s failed: %s", command, self.machine, e)
             status = await bridge.aget_status(self.machine.pk)
@@ -75,6 +75,8 @@ class MachineStateConsumer(AsyncJsonWebsocketConsumer):
                 {
                     "status": status.get("state"),
                     "verified": status.get("verified"),
+                    "compartments": status.get("compartments", []),
+                    "machine_type": self.machine.type,
                     "command_error": command_error,
                 },
             )
@@ -88,7 +90,7 @@ class MachineLogConsumer(AsyncJsonWebsocketConsumer):
     renew_task = None
 
     async def connect(self):
-        if not await can_view_state(self.scope["user"]):
+        if not await has_perm(self.scope["user"], "machines.view_machine_logs"):
             logger.warning("Unauthorized websocket connection attempt")
             return await self.close()
         self.machine = await get_machine(self.scope)
