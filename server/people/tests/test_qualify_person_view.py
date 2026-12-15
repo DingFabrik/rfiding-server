@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -154,6 +155,52 @@ class QualifyPersonViewTests(TestCase):
         self.assertEqual(
             Qualification.objects.get(person=self.person).instructed_by, instructor
         )
+
+    def post_with_qualified_instructor(self, **data):
+        helper = Person.objects.create(name="Helper", email="h@example.com")
+        qualification = Qualification.objects.create(person=helper, machine=self.machine)
+        response = self.client.post(
+            reverse("people:qualify", kwargs={"pk": self.person.pk}),
+            {
+                "machine_ids": [self.machine.pk],
+                "instructed_by": helper.pk,
+                "permission_level": "if_space_open",
+                **data,
+            },
+        )
+        qualification.refresh_from_db()
+        return response, qualification
+
+    def test_qualified_non_instructor_can_instruct_without_getting_the_role(self):
+        response, helper = self.post_with_qualified_instructor()
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(helper.is_instructor)
+
+    def test_promotes_the_instructor_not_the_qualified_person(self):
+        response, helper = self.post_with_qualified_instructor(promote_instructor="on")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(helper.is_instructor)
+        created = Qualification.objects.get(person=self.person)
+        self.assertEqual(created.instructed_by, helper.person)
+        self.assertFalse(created.is_instructor)
+
+    def test_promoting_needs_change_instructor_permission(self):
+        user = User.objects.create_user(email="user@example.com", password="pass")
+        user.user_permissions.add(
+            Permission.objects.get(codename="qualify_person"),
+        )
+        self.client.force_login(user)
+        response, helper = self.post_with_qualified_instructor(promote_instructor="on")
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(helper.is_instructor)
+        response = self.client.get(reverse("people:qualify", kwargs={"pk": self.person.pk}))
+        self.assertNotContains(response, "id_promote_instructor")
+
+    def test_instructor_is_kept_after_an_error(self):
+        response, helper = self.post_with_qualified_instructor(permission_level="")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="Helper"')
+        self.assertContains(response, f'data-qualified-machines="{self.machine.pk} "')
 
     def test_rerendered_chips_match_client_labels(self):
         response = self.client.post(

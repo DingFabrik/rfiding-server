@@ -1,6 +1,7 @@
 import json
 
 from channels.testing import WebsocketCommunicator
+from django.core.cache import cache
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
@@ -13,6 +14,9 @@ from space.models import SpaceState
 
 class EmptySecretTests(APITestCase):
     url = reverse("api:v1:space_status")
+
+    def setUp(self):
+        cache.clear()
 
     @override_settings(SPACE_STATE_SECRET="")
     def test_empty_secret_never_matches(self):
@@ -35,6 +39,9 @@ class EmptySecretTests(APITestCase):
 @override_settings(SPACE_STATE_SECRET="test-secret")
 class SecretTransportTests(APITestCase):
     url = reverse("api:v1:space_status")
+
+    def setUp(self):
+        cache.clear()
 
     def test_post_with_secret_header(self):
         response = self.client.post(

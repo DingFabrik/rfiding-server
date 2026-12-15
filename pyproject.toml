@@ -25,6 +25,8 @@ django-oauth-toolkit = "^3.4.2"
 drf-spectacular = "^0.30.0"
 channels-redis = "^4.3.0"
 django-axes = "^9.1.0"
+# Used by the space HTTP reporter.
+requests = "^2.34.2"
 
 # Request profiling, see "Profiling" in the admin docs. Install in production
 # with `poetry install --only main,profiling`.

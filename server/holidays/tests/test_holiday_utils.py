@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.test import TestCase
 from ..models import Holiday
 from ..utils import get_holiday_by_date, is_holiday, is_today_holiday
@@ -68,3 +69,21 @@ class HolidayUtilsTests(TestCase):
         )
         result = is_today_holiday(True)
         self.assertTrue(result)
+
+
+class IsTodayHolidayCacheTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_answer_is_cached_until_invalidated(self):
+        self.assertFalse(is_today_holiday())
+        # Created without the signal that clears the cache: the cached answer stays.
+        Holiday.objects.bulk_create([Holiday(name="Today", date=timezone.localdate())])
+        self.assertFalse(is_today_holiday())
+        self.assertTrue(is_today_holiday(ignore_cache=True))
+        self.assertTrue(is_today_holiday())
+
+    def test_saving_a_holiday_clears_the_cache(self):
+        self.assertFalse(is_today_holiday())
+        Holiday.objects.create(name="Today", date=timezone.localdate())
+        self.assertTrue(is_today_holiday())

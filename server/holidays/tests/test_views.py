@@ -55,3 +55,15 @@ class HolidayViewsTests(TestCase):
         response = self.client.post(reverse("holidays:delete", kwargs={"pk": holiday.pk}))
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Holiday.objects.filter(pk=holiday.pk).exists())
+
+    def test_delete_page_and_missing_holiday(self):
+        holiday = Holiday.objects.create(name="Old", date="2024-12-25")
+        response = self.client.get(reverse("holidays:delete", kwargs={"pk": holiday.pk}))
+        self.assertTrue(response.context["can_delete"])
+        self.assertEqual(self.client.get(reverse("holidays:delete", kwargs={"pk": 999})).status_code, 404)
+
+    def test_bad_dates_are_rejected(self):
+        for date in ("", "2025-02-30", "31.12.2025", "x" * 100):
+            response = self.client.post(reverse("holidays:create"), {"name": "Bad", "date": date})
+            self.assertEqual(response.status_code, 200, date)
+        self.assertFalse(Holiday.objects.exists())

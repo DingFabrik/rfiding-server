@@ -1,7 +1,11 @@
 from django import forms
+from django.db.models import Prefetch
 from django.utils.translation import gettext_lazy as _
 
+from base.utils import parse_id
+
 from .models import Person, Qualification, PERMISSION_LEVELS
+from .services import instructing_qualifications
 from .conf import PERSON_ENABLE_SLACK_EMAIL, PERSON_ENABLE_EMAIL
 
 def make_person_fields():
@@ -103,9 +107,19 @@ class QualifyPersonForm(InstructorFieldsMixin, forms.ModelForm):
 
 
 class BulkQualifyForm(InstructorFieldsMixin, forms.Form):
+    instructor_fields = (*InstructorFieldsMixin.instructor_fields, "promote_instructor")
+
     instructed_by = forms.ModelChoiceField(
         label=_("Instructed By"),
         queryset=Person.objects.filter(is_active=True),
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+    promote_instructor = forms.BooleanField(
+        label=_("Give this person the instructor role"),
+        help_text=_(
+            "Applies to the person selected as instructor, not to the new qualification."
+        ),
         required=False,
     )
     permission_level = forms.ChoiceField(
@@ -122,8 +136,21 @@ class BulkQualifyForm(InstructorFieldsMixin, forms.Form):
         self.restrict_instructor_fields(user)
         if machine is not None:
             self.fields["instructed_by"].queryset = Person.objects.filter(
-                qualifications__machine=machine, qualifications__is_instructor=True
-            ).order_by("name")
+                pk__in=instructing_qualifications()
+                .filter(machine=machine)
+                .values("person")
+            )
+
+    def selected_instructor(self):
+        """The submitted instructor, to show their name again after an error."""
+        return (
+            self.fields["instructed_by"]
+            .queryset.filter(pk=parse_id(self["instructed_by"].value()))
+            .prefetch_related(
+                Prefetch("qualifications", queryset=instructing_qualifications())
+            )
+            .first()
+        )
 
 
 class SelfServiceLoginForm(forms.Form):

@@ -1,9 +1,10 @@
 import ipaddress
+import re
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 
 from rest_framework.response import Response
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework import status, permissions
 from rest_framework.throttling import ScopedRateThrottle
 
@@ -19,6 +20,9 @@ from machines.api.common import (
     update_reported_machine_info,
 )
 from machines.models import MachineRegistrationRequest
+
+
+MAC_ADDRESS = re.compile(r"([0-9a-f]{2}:){5}[0-9a-f]{2}")
 
 
 def is_ip_address(value):
@@ -38,6 +42,9 @@ class MachineRegisterView(BaseAPIView):
 
     def post(self, request, format=None):
         mac_address = formatted_mac(request.data.get("mac_address", None))
+        # Unauthenticated: only store what a real machine would send.
+        if not MAC_ADDRESS.fullmatch(mac_address):
+            raise ValidationError("Invalid mac_address")
         try:
             self.get_machine(mac_address)
             return Response(
@@ -53,7 +60,8 @@ class MachineRegisterView(BaseAPIView):
                 ip_address = request.data.get("ip_address", None)
                 if not is_ip_address(ip_address):
                     ip_address = request.META.get("REMOTE_ADDR", None)
-                hostname = request.data.get("hostname", None)
+                hostname_field = MachineRegistrationRequest._meta.get_field("hostname")
+                hostname = str(request.data.get("hostname"))[: hostname_field.max_length]
                 MachineRegistrationRequest.objects.create(
                     mac_address=mac_address,
                     ip_address=ip_address,

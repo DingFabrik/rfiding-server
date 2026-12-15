@@ -5,6 +5,8 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 
+from machines.models import Machine
+
 from .models import QUALIFICATION_EXPIRY_WARNING_DAYS, Qualification
 from .notifications import send_qualification_expiration_notification
 
@@ -47,14 +49,21 @@ def expire_qualifications():
 @shared_task
 def notify_expiring_qualifications(days_before=QUALIFICATION_EXPIRY_WARNING_DAYS):
     """Notify people whose qualification will expire within `days_before` days."""
-    threshold = timezone.now() + timedelta(days=days_before)
+    now = timezone.now()
+    threshold = now + timedelta(days=days_before)
     notified_count = 0
     for qualification in Qualification.objects.filter(
         expired__isnull=True,
         notified_at__isnull=True,
         expires_at__isnull=False,
+        # Already past: it's expired, even if expire_qualifications hasn't run yet.
+        expires_at__gt=now,
         expires_at__lte=threshold,
-    ).select_related("person", "machine").order_by():
+        # They can't use the machine to renew it anyway.
+        person__is_active=True,
+    ).exclude(machine__state=Machine.MachineStatus.INACTIVE).select_related(
+        "person", "machine"
+    ).order_by():
         sent_via = send_qualification_expiration_notification(qualification)
         if sent_via:
             qualification.notified_at = timezone.now()

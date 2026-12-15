@@ -2,6 +2,7 @@ import datetime
 import hmac
 import logging
 import re
+from collections.abc import Mapping
 
 from rest_framework.views import APIView
 from rest_framework import permissions, status
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
 from django.db.models import Q
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 
 from machines.models import Machine, PERMISSION_LEVELS
@@ -59,6 +61,9 @@ class BaseAPIView(APIView):
             raise NotFound("Machine does not exist") from None
 
     def initial(self, request, *args, **kwargs):
+        # A JSON body may be any value; everything below expects an object.
+        if not isinstance(request.data, Mapping):
+            raise ValidationError("Expected an object")
         method = request.method.lower()
         required = getattr(self, f"required_{method}_parameters", None) or []
         source = request.data if method == "post" else request.GET
@@ -122,6 +127,9 @@ def check_space_open(permission_level, token_id):
 # The tag types the firmware reports (components/hardware/rfid_pn532_i2c.yaml)
 TAG_TYPES = ("mifare_classic", "type_2", "unknown")
 FULL_UID = re.compile(r"[0-9a-f]{14}|[0-9a-f]{20}")
+# Readers send tag IDs in hex. Anything else is not stored: the unknown token
+# pages put the serial into URLs, which "", "/" and the like would break.
+HEX_ID = re.compile(r"[0-9a-f]+")
 
 
 def match_token(queryset, token_id):
@@ -223,6 +231,7 @@ def check_access(machine, tokenID, compartmentID=None, tag_type=None):
         serial_max_length = Token._meta.get_field("serial").max_length
         if (
             len(tokenID) <= serial_max_length
+            and HEX_ID.fullmatch(tokenID)
             and not match_token(BlacklistedToken.objects.all(), tokenID).exists()
         ):
             UnknownToken.objects.get_or_create(serial=tokenID, machine_id=checked_machine.id)
@@ -267,7 +276,8 @@ def check_access(machine, tokenID, compartmentID=None, tag_type=None):
             denied_reason = UnsuccessfulReason.NOT_QUALIFIED
         elif qualification.permission_level == PERMISSION_LEVELS[2][0]:
             denied_reason = UnsuccessfulReason.QUALIFICATION_BLOCKED
-        elif qualification.expired is not None:
+        # Not only `expired`: mark_used() would undo an expiry the job hasn't stored yet.
+        elif qualification.is_expired():
             denied_reason = UnsuccessfulReason.QUALIFICATION_EXPIRED
         else:
             denied_reason = None
@@ -293,6 +303,13 @@ def check_access(machine, tokenID, compartmentID=None, tag_type=None):
         else:
             log_enabled()
     else:
+        if (
+            checked_machine.state == Machine.MachineStatus.MAINTENANCE
+            and not token["person__is_system_maintainer"]
+        ):
+            raise AccessDenied(
+                "Machine in maintenance", UnsuccessfulReason.MAINTENANCE, token["id"]
+            )
         if checked_machine.permission_level == PERMISSION_LEVELS[2][0]:
             raise AccessDenied(
                 "No Access!", UnsuccessfulReason.MACHINE_BLOCKED, token["id"]
@@ -368,12 +385,24 @@ def machine_config(machine):
 
 
 def update_reported_machine_info(machine, data):
-    """Stores the ip address and firmware version a machine reports about itself."""
+    """Stores the ip address and firmware version a machine reports about itself.
+
+    Values our firmware can't send (not an IP address, too long, not text) are ignored:
+    the machine manager connects to the stored address.
+    """
     changed_fields = []
-    for field in ("ip_address", "firmware_version"):
-        if field in data and data[field] and getattr(machine, field) != data[field]:
-            setattr(machine, field, data[field])
-            changed_fields.append(field)
+    for name in ("ip_address", "firmware_version"):
+        value = data.get(name)
+        if not value or not isinstance(value, str):
+            continue
+        try:
+            value = Machine._meta.get_field(name).clean(value, machine)
+        except DjangoValidationError:
+            logger.warning("Ignoring the %s %r reported by %s", name, value[:100], machine)
+            continue
+        if getattr(machine, name) != value:
+            setattr(machine, name, value)
+            changed_fields.append(name)
     if changed_fields:
         machine.save(update_fields=[*changed_fields, "updated"])
     return changed_fields

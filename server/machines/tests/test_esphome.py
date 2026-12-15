@@ -154,6 +154,71 @@ class HandleRequestTests(TestCase):
             handle_request(self.machine.pk, "rfiding.bogus", {})
 
 
+class HandleRequestEdgeTests(TestCase):
+    """Device requests the firmware might send in odd shapes."""
+
+    def setUp(self):
+        self.locker = Machine.objects.create(
+            name="lockers", type=Machine.MachineType.LOCK_GROUP, log_unsuccessful=True
+        )
+        self.compartment = Machine.objects.create(
+            name="c1", type=Machine.MachineType.COMPARTMENT, parent=self.locker,
+            compartment_id="1", needs_qualification=False, log_disabled=True,
+        )
+        self.person = Person.objects.create(name="test", email="test@example.com")
+        Token.objects.create(serial="abc123", person=self.person)
+
+    def check(self, **data):
+        return handle_request(self.locker.pk, protocol.REQUEST_CHECK_ACCESS, data)
+
+    def test_empty_compartment_does_not_open_the_locker(self):
+        for compartment in ("", None):
+            result = self.check(token="abc123", compartment=compartment)
+            self.assertIs(result["access"], False)
+        self.assertEqual(
+            set(AccessLog.objects.values_list("unsuccessful_reason", flat=True)), {"lock_group"}
+        )
+
+    def test_empty_token_is_an_error(self):
+        for token in ("", None):
+            with self.assertRaises(RequestError):
+                self.check(token=token, compartment="1")
+
+    def test_unknown_compartment_is_denied_not_an_error(self):
+        result = self.check(token="abc123", compartment="7")
+        self.assertIs(result["access"], False)
+        self.assertEqual(result["error"], "Machine does not exist")
+
+    def test_extra_keys_are_ignored(self):
+        result = self.check(token="ABC123", compartment="1", machine="999", access="1", person="1")
+        self.assertIs(result["access"], True)
+        self.assertEqual(AccessLog.objects.get().machine, self.compartment)
+
+    def test_disable_with_an_unknown_token_is_attributed_to_the_opener(self):
+        self.check(token="abc123", compartment="1")
+        handle_request(
+            self.locker.pk, protocol.REQUEST_DISABLED, {"compartment": "1", "token": "<junk>"}
+        )
+        disabled = AccessLog.objects.get(type=LOG_TYPE_DISABLED)
+        self.assertEqual(disabled.token.serial, "abc123")
+
+    def test_bad_reported_info_is_ignored(self):
+        handle_request(
+            self.locker.pk,
+            protocol.REQUEST_CONFIG,
+            {"ip_address": "not-an-ip", "firmware_version": "x" * 5000},
+        )
+        self.locker.refresh_from_db()
+        self.assertIsNone(self.locker.ip_address)
+        self.assertNotEqual(self.locker.firmware_version, "x" * 5000)
+
+    def test_deleted_machine_is_an_error(self):
+        pk = self.locker.pk
+        self.locker.delete()
+        with self.assertRaises(RequestError):
+            handle_request(pk, protocol.REQUEST_CHECK_ACCESS, {"token": "abc123"})
+
+
 class LoadMachineSettingsTests(TestCase):
     def test_only_machines_with_key_and_ip_that_are_not_inactive(self):
         managed = Machine.objects.create(

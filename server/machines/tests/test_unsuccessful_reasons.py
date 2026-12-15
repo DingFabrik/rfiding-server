@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.urls import reverse
@@ -115,6 +116,19 @@ class UnsuccessfulReasonLoggingTests(APITestCase):
         )
         self.check()
         self.assertLogged(UnsuccessfulReason.QUALIFICATION_EXPIRED, self.token)
+
+    def test_qualification_past_expiry_not_yet_marked(self):
+        qualification = Qualification.objects.create(
+            machine=self.machine, person=self.person, permission_level="always"
+        )
+        past = timezone.now() - timedelta(minutes=1)
+        Qualification.objects.filter(pk=qualification.pk).update(expires_at=past)
+        response = self.check()
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertLogged(UnsuccessfulReason.QUALIFICATION_EXPIRED, self.token)
+        qualification.refresh_from_db()
+        # Denied, so not marked used: the expiry stays in place.
+        self.assertEqual(qualification.expires_at, past)
 
     def test_maintenance(self):
         self.machine.state = Machine.MachineStatus.MAINTENANCE

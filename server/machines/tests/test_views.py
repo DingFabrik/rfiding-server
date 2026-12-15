@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from comments.services import create_comment
 from access_log.models import AccessLog, LOG_TYPE_ENABLED, LOG_TYPE_OPENED
 from locations.models import Location
 from machines.models import Machine, MachineRegistrationRequest, MachineTime
@@ -137,6 +138,12 @@ class MachineListViewTests(TestCase):
         options = response.context["filter_choices"]["location"]["options"]
         self.assertEqual(options[0], ("all", "All"))
 
+    def test_invalid_location_filter_is_ignored(self):
+        response = self.client.get(
+            reverse("machines:list"), {"filter_status": "all", "filter_location": "abc"}
+        )
+        self.assertEqual(response.status_code, 200)
+
 
 class MachineDetailViewTests(TestCase):
     def setUp(self):
@@ -235,6 +242,30 @@ class MachineDetailViewTests(TestCase):
         self.assertContains(response, f"?parent={locker.pk}")
         self.assertContains(response, "Network")
 
+    def test_compartments_are_sorted_by_id_and_show_their_state(self):
+        self.client.force_login(self.user)
+        locker = Machine.objects.create(name="Locker", type="lock_group")
+        for compartment_id in ("10", None, "B", "2", "1"):
+            Machine.objects.create(
+                name=f"a{compartment_id}", type="compartment", parent=locker,
+                compartment_id=compartment_id, state="maintenance",
+            )
+        response = self.client.get(reverse("machines:detail", kwargs={"pk": locker.pk}))
+        self.assertEqual(
+            [c.compartment_id for c in response.context["compartments"]],
+            ["1", "2", "10", "B", None],
+        )
+        self.assertContains(response, "badge-warning", count=10)  # state and qualification
+
+    def test_shows_firmware_version_and_comment_count(self):
+        self.client.force_login(self.user)
+        self.machine.firmware_version = "1.2.3"
+        self.machine.save()
+        create_comment(self.machine, self.user, "hello")
+        response = self.client.get(self.machine.get_absolute_url())
+        self.assertContains(response, "Firmware Version")
+        self.assertContains(response, '<span id="comments-count" class="ml-1">(1)</span>')
+
 
 class MachineCreateViewTests(TestCase):
     def setUp(self):
@@ -255,6 +286,12 @@ class MachineCreateViewTests(TestCase):
         response = self.client.get(reverse("machines:create"), {"request": request.pk})
         self.assertEqual(response.context["form"].initial["mac_address"], "aa:bb:cc:dd:ee:ff")
         self.assertNotIn("registration_requests", response.context)
+
+    def test_handled_or_invalid_registration_request_gives_empty_form(self):
+        for value in ("999", "abc"):
+            response = self.client.get(reverse("machines:create"), {"request": value})
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("mac_address", response.context["form"].initial)
 
     def test_registration_requests_listed_without_request_param(self):
         MachineRegistrationRequest.objects.create(
@@ -532,6 +569,11 @@ class MachinePopoverViewTests(TestCase):
             reverse("machines:popover"), {"machine_pk": self.machine.pk}
         )
         self.assertIsNotNone(response.context["last_access"])
+
+    def test_missing_or_invalid_machine_is_404(self):
+        for value in ("999", "abc"):
+            response = self.client.get(reverse("machines:popover"), {"machine_pk": value})
+            self.assertEqual(response.status_code, 404)
 
 
 class MachineStatusPartialViewTests(TestCase):

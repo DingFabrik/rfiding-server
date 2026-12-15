@@ -21,3 +21,9 @@ class CommentSerializer(serializers.ModelSerializer):
             "updated",
         ]
         read_only_fields = ["author", "created", "updated"]
+
+
+class CommentTextSerializer(serializers.Serializer):
+    """A new comment on an object the URL names, so only its text comes from the client."""
+
+    text = serializers.CharField()

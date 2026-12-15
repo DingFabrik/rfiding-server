@@ -5,13 +5,13 @@ from base.services import toggle_active
 from people.models import Person, Qualification
 from people.filters import PersonFilterSet
 from people.serializers import PersonSerializer, QualificationSerializer
-from comments.serializers import CommentSerializer
+from comments.serializers import CommentSerializer, CommentTextSerializer
 from comments.services import comment_permission_for, create_comment
 from comments.models import Comment
 from django.contrib.contenttypes.models import ContentType
 
 from api.permissions import ActionPermission, check_perm
-from .base import BaseModelViewSet
+from .base import BaseModelViewSet, filter_by_id_params
 
 
 class QualificationPermission(ActionPermission):
@@ -38,7 +38,7 @@ class PersonViewSet(BaseModelViewSet):
         perm = comment_permission_for(person)
         check_perm(request, perm)
         if request.method == "POST":
-            serializer = CommentSerializer(data=request.data)
+            serializer = CommentTextSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             comment = create_comment(person, request.user, serializer.validated_data["text"])
             return Response(CommentSerializer(comment).data, status=201)
@@ -56,11 +56,6 @@ class QualificationViewSet(BaseModelViewSet):
     ordering_fields = ["created", "updated", "expires_at"]
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        person = self.request.query_params.get("person")
-        machine = self.request.query_params.get("machine")
-        if person is not None:
-            queryset = queryset.filter(person=person)
-        if machine is not None:
-            queryset = queryset.filter(machine=machine)
-        return queryset
+        return filter_by_id_params(
+            super().get_queryset(), self.request.query_params, person="person", machine="machine"
+        )

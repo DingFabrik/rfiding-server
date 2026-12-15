@@ -14,7 +14,13 @@ from access_log.models import (
     LOG_TYPE_ENABLED,
     LOG_TYPE_UNSUCCESSFUL,
 )
-from access_log.statistics import compute_global_statistics, compute_statistics, parse_days
+from access_log.statistics import (
+    compute_global_statistics,
+    compute_statistics,
+    compute_unused_qualifications,
+    get_space_open_intervals,
+    parse_days,
+)
 from machines.models import Machine
 from people.models import Person, Qualification
 from space.models import SpaceState
@@ -341,6 +347,8 @@ class PersonStatisticsViewTests(TestCase):
 
 
 class GenerateDemoStatisticsCommandTests(TestCase):
+    # During opening hours (Berlin), so the generated day is still open and has running sessions.
+    @freeze_time("2026-12-15 19:30")
     def test_generates_and_clears_demo_data(self):
         existing = Machine.objects.create(mac_address="aa:aa:aa:aa:aa:aa", hostname="real", name="Real")
 
@@ -367,3 +375,86 @@ class GenerateDemoStatisticsCommandTests(TestCase):
         call_command("generate_demo_statistics", people=5, days=7, clear=True, stdout=StringIO())
 
         self.assertEqual(SpaceState.objects.count(), 1)
+
+
+class SpaceIntervalTests(TestCase):
+    """Turning the stored open/closed changes into intervals, including odd sequences."""
+
+    def setUp(self):
+        self.start = timezone.now() - timedelta(days=1)
+        self.end = timezone.now()
+
+    def state(self, is_open, hours):
+        state = SpaceState.objects.create(is_open=is_open)
+        created = self.start + timedelta(hours=hours)
+        SpaceState.objects.filter(pk=state.pk).update(created=created)
+        return created
+
+    def test_no_states_at_all(self):
+        self.assertIsNone(get_space_open_intervals(self.start, self.end))
+
+    def test_repeated_open_and_close_count_once(self):
+        opened = self.state(True, 1)
+        self.state(True, 2)
+        closed = self.state(False, 3)
+        self.state(False, 4)
+        self.assertEqual(get_space_open_intervals(self.start, self.end), [(opened, closed)])
+
+    def test_still_open_at_the_end(self):
+        opened = self.state(True, 5)
+        self.assertEqual(get_space_open_intervals(self.start, self.end), [(opened, self.end)])
+
+    def test_open_before_the_timeframe(self):
+        self.state(True, -5)
+        closed = self.state(False, 2)
+        self.assertEqual(get_space_open_intervals(self.start, self.end), [(self.start, closed)])
+
+    def test_closed_before_and_during_the_timeframe(self):
+        self.state(False, -5)
+        self.state(False, 2)
+        self.assertEqual(get_space_open_intervals(self.start, self.end), [])
+
+
+class UnusedQualificationTests(TestCase):
+    def test_counts_everything_without_a_scope(self):
+        machine = Machine.objects.create(name="m", mac_address="aa:bb:cc:dd:ee:ff")
+        with freeze_time(timezone.now() - timedelta(days=10)):
+            Qualification.objects.create(machine=machine, person=Person.objects.create(name="p"))
+        result = compute_unused_qualifications(timezone.now() - timedelta(days=5))
+        self.assertEqual((result["qualified_total"], result["unused_total"]), (1, 1))
+        self.assertEqual(result["machines"][0]["unused_percent"], 100)
+
+
+class DemoStatisticsInvariantTests(TestCase):
+    def test_season_factor(self):
+        import datetime
+
+        from access_log.management.commands.generate_demo_statistics import season_factor
+
+        self.assertEqual(season_factor(datetime.date(2026, 7, 15)), 0.7)
+        self.assertEqual(season_factor(datetime.date(2026, 12, 24)), 0.4)
+        self.assertEqual(season_factor(datetime.date(2027, 1, 3)), 0.4)
+        self.assertEqual(season_factor(datetime.date(2026, 3, 3)), 1.0)
+
+    def test_long_simulation_stays_consistent(self):
+        import time
+
+        started = time.monotonic()
+        call_command("generate_demo_statistics", people=40, days=500, seed=7, stdout=StringIO())
+        self.assertLess(time.monotonic() - started, 60)
+        now = timezone.now()
+        self.assertFalse(AccessLog.objects.filter(timestamp__gt=now).exists())
+        self.assertFalse(SpaceState.objects.filter(created__gt=now).exists())
+        self.assertFalse(Qualification.objects.filter(expired__gt=now).exists())
+        # Every enable is on a machine the person was qualified for.
+        qualified = set(Qualification.objects.values_list("person_id", "machine_id"))
+        enabled = set(AccessLog.objects.filter(type=LOG_TYPE_ENABLED).values_list("token__person_id", "machine_id"))
+        self.assertTrue(enabled)
+        self.assertLessEqual(enabled, qualified)
+
+    def test_early_morning_with_a_single_new_member(self):
+        # Today's opening is still ahead, and on the first days nobody had joined yet.
+        with freeze_time("2026-10-14 04:00:00"):
+            call_command("generate_demo_statistics", people=1, days=400, seed=3, stdout=StringIO())
+            self.assertFalse(SpaceState.objects.filter(created__gt=timezone.now()).exists())
+            self.assertFalse(AccessLog.objects.filter(timestamp__gt=timezone.now()).exists())

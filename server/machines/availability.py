@@ -97,13 +97,13 @@ def get_usage_rows(machine, now=None):
 
 
 def _next_opening(by_day, now):
-    for offset in range(8):
+    """Needs at least one range: offset 7 is today again, a week later."""
+    for offset in range(8):  # pragma: no branch
         day = (now.weekday() + offset) % 7
         for start, _end in by_day[day]:
             if offset == 0 and start <= now.time():
                 continue
             return offset, day, start
-    return None
 
 
 def _today_hours(by_day, now):
@@ -152,10 +152,7 @@ def get_availability(machine, now=None):
             _("Usable now – until %(time)s") % {"time": _format_time(max(current))},
         )
 
-    opening = _next_opening(by_day, now)
-    if opening is None:
-        return Availability("closed", _("Not usable right now"))
-    offset, day, start = opening
+    offset, day, start = _next_opening(by_day, now)
     if offset == 0:
         when = _("today at %(time)s")
     elif offset == 1:

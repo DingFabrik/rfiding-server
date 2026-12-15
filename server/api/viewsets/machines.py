@@ -6,7 +6,7 @@ from django.contrib.contenttypes.models import ContentType
 from machines.models import Machine, MachineTime, MachineRegistrationRequest, MachineControlKey
 from machines.filters import MachineFilterSet
 from access_log.models import ACCESS_LOG_TYPES, AccessLog
-from access_log.statistics import compute_access_breakdown
+from access_log.statistics import compute_access_breakdown, parse_days
 from machines.serializers import (
     MachineSerializer,
     MachineTimeSerializer,
@@ -16,11 +16,11 @@ from machines.serializers import (
 from people.models import Qualification
 from people.serializers import QualificationSerializer
 from comments.models import Comment
-from comments.serializers import CommentSerializer
+from comments.serializers import CommentSerializer, CommentTextSerializer
 from comments.services import comment_permission_for, create_comment
 
 from api.permissions import check_perm
-from .base import BaseModelViewSet, OAuth2OnlyMixin
+from .base import BaseModelViewSet, OAuth2OnlyMixin, filter_by_id_params
 
 
 class MachineViewSet(BaseModelViewSet):
@@ -33,7 +33,7 @@ class MachineViewSet(BaseModelViewSet):
     @action(detail=True, methods=["get"])
     def qualifications(self, request, pk=None):
         self.check_perm("people.view_qualification")
-        qualifications = Qualification.objects.filter(machine=pk).select_related(
+        qualifications = Qualification.objects.filter(machine=self.get_object()).select_related(
             "person", "instructed_by"
         )
         page = self.paginate_queryset(qualifications)
@@ -44,8 +44,11 @@ class MachineViewSet(BaseModelViewSet):
     def qualify(self, request, pk=None):
         self.check_perm("people.qualify_person")
         machine = self.get_object()
+        # copy(), not {**data}: a form-encoded QueryDict would turn every value into a list.
+        data = request.data.copy()
+        data["machine"] = machine.pk
         serializer = QualificationSerializer(
-            data={**request.data, "machine": machine.pk},
+            data=data,
             context=self.get_serializer_context(),
         )
         serializer.is_valid(raise_exception=True)
@@ -56,7 +59,7 @@ class MachineViewSet(BaseModelViewSet):
     def instructors(self, request, pk=None):
         self.check_perm("people.view_qualification")
         instructors = Qualification.objects.filter(
-            machine=pk, is_instructor=True
+            machine=self.get_object(), is_instructor=True
         ).select_related("person")
         page = self.paginate_queryset(instructors)
         serializer = QualificationSerializer(page, many=True)
@@ -65,7 +68,7 @@ class MachineViewSet(BaseModelViewSet):
     @action(detail=True, methods=["get"])
     def statistics(self, request, pk=None):
         machine = self.get_object()
-        days = int(request.query_params.get("days", 90))
+        days = parse_days(request.query_params.get("days"))
         return Response(
             compute_access_breakdown(
                 AccessLog.objects.filter(machine=machine, type__in=ACCESS_LOG_TYPES), days
@@ -78,7 +81,7 @@ class MachineViewSet(BaseModelViewSet):
         perm = comment_permission_for(machine)
         check_perm(request, perm)
         if request.method == "POST":
-            serializer = CommentSerializer(data=request.data)
+            serializer = CommentTextSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             comment = create_comment(machine, request.user, serializer.validated_data["text"])
             return Response(CommentSerializer(comment).data, status=201)
@@ -94,11 +97,7 @@ class MachineTimeViewSet(BaseModelViewSet):
     serializer_class = MachineTimeSerializer
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        machine = self.request.query_params.get("machine")
-        if machine is not None:
-            queryset = queryset.filter(machine=machine)
-        return queryset
+        return filter_by_id_params(super().get_queryset(), self.request.query_params, machine="machine")
 
 
 class MachineRegistrationRequestViewSet(
@@ -115,8 +114,4 @@ class MachineControlKeyViewSet(BaseModelViewSet):
     serializer_class = MachineControlKeySerializer
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        machine = self.request.query_params.get("machine")
-        if machine is not None:
-            queryset = queryset.filter(machine=machine)
-        return queryset
+        return filter_by_id_params(super().get_queryset(), self.request.query_params, machine="machine")

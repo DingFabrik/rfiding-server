@@ -215,3 +215,95 @@ class MachineLogConsumerTests(TransactionTestCase):
 
             await communicator.disconnect()
             unsubscribe.assert_awaited_once_with(self.machine.pk, channel_name)
+
+
+class MachineConsumerHostileInputTests(TransactionTestCase):
+    def setUp(self):
+        self.machine = Machine.objects.create(
+            mac_address="aa:bb:cc:dd:ee:ff", hostname="test", name="test"
+        )
+        self.user = User.objects.create_user(email="user@example.com", password="pass")
+
+    async def connected(self):
+        self.user = await grant(self.user, "view_machine_state", "send_machine_commands")
+        communicator = communicator_for(MachineStateConsumer, self.user)
+        connected, _ = await communicator.connect()
+        self.assertTrue(connected)
+        await communicator.receive_from()
+        return communicator
+
+    async def test_messages_that_are_not_command_objects_are_ignored(self):
+        with patch("machines.consumers.bridge.asend_command", new_callable=AsyncMock) as send:
+            communicator = await self.connected()
+            for message in ("[1, 2]", '"enable"', "42", "null", "{broken", '{"command": null}'):
+                await communicator.send_to(text_data=message)
+            await communicator.receive_nothing(timeout=0.1)
+            send.assert_not_awaited()
+            # Still connected and working.
+            await communicator.send_json_to({"command": "enable"})
+            await communicator.receive_nothing(timeout=0.1)
+            send.assert_awaited_once_with(self.machine.pk, "enable", None)
+            await communicator.disconnect()
+
+    async def test_bad_commands_are_reported_not_sent(self):
+        with (
+            patch("machines.consumers.bridge.arequest", new_callable=AsyncMock) as request,
+            patch(
+                "machines.consumers.bridge.aget_status",
+                new_callable=AsyncMock,
+                return_value=dict(bridge.DISCONNECTED_STATUS),
+            ),
+        ):
+            communicator = await self.connected()
+            for command in ("format_disk", ["enable"], {"x": 1}, 1, True):
+                await communicator.send_json_to({"command": command})
+                self.assertIn("Unknown command", await communicator.receive_from())
+            request.assert_not_awaited()
+            await communicator.disconnect()
+
+    async def test_log_messages_are_escaped(self):
+        self.user = await grant(self.user, "view_machine_logs")
+        with (
+            patch("machines.consumers.bridge.asubscribe_logs", new_callable=AsyncMock) as subscribe,
+            patch("machines.consumers.bridge.aunsubscribe_logs", new_callable=AsyncMock),
+        ):
+            communicator = communicator_for(MachineLogConsumer, self.user, path="logs")
+            await communicator.connect()
+            await communicator.receive_nothing(timeout=0.1)
+            await get_channel_layer().send(
+                subscribe.await_args.args[1],
+                {"type": "machine.log", "level": 3, "message": "<img src=x onerror=alert(1)>"},
+            )
+            response = await communicator.receive_from()
+            self.assertNotIn("<img", response)
+            self.assertIn("&lt;img", response)
+            await communicator.disconnect()
+
+    async def test_inactive_machine_is_rejected(self):
+        await Machine.objects.filter(pk=self.machine.pk).aupdate(state=Machine.MachineStatus.INACTIVE)
+        self.user = await grant(self.user, "view_machine_state")
+        communicator = communicator_for(MachineStateConsumer, self.user)
+        connected, _ = await communicator.connect()
+        self.assertFalse(connected)
+        await communicator.disconnect()
+
+    async def test_malformed_mac_in_the_url_is_rejected(self):
+        self.user = await grant(self.user, "view_machine_state")
+        for mac in ("zz", "", "aa:bb:cc:dd:ee:ff:00", "%"):
+            communicator = communicator_for(MachineStateConsumer, self.user, mac_address=mac)
+            connected, _ = await communicator.connect()
+            self.assertFalse(connected, mac)
+            await communicator.disconnect()
+
+    async def test_log_consumer_ignores_client_messages(self):
+        self.user = await grant(self.user, "view_machine_logs")
+        with (
+            patch("machines.consumers.bridge.asubscribe_logs", new_callable=AsyncMock),
+            patch("machines.consumers.bridge.aunsubscribe_logs", new_callable=AsyncMock),
+        ):
+            communicator = communicator_for(MachineLogConsumer, self.user, path="logs")
+            await communicator.connect()
+            for message in ("{broken", "[1]", '{"command": "enable"}'):
+                await communicator.send_to(text_data=message)
+            await communicator.receive_nothing(timeout=0.1)
+            await communicator.disconnect()

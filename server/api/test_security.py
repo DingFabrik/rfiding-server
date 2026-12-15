@@ -258,3 +258,77 @@ class PersonSecretFieldTests(TestCase):
         data = self.client.get(f"/api/rest/v1/people/{self.person.pk}/").json()
         self.assertTrue(data["detail_key_valid"])
         self.assertIsNotNone(data["detail_key_expires_at"])
+
+
+class QualificationApiEdgeTests(TestCase):
+    def setUp(self):
+        self.person = Person.objects.create(name="Ada", email="ada@example.com")
+        self.other = Person.objects.create(name="Bob", email="bob@example.com")
+        self.machine = Machine.objects.create(name="m")
+        self.qualification = Qualification.objects.create(person=self.person, machine=self.machine)
+        self.user = RFIDingUser.objects.create_user(email="staff@example.com", password="pw")
+        grant(self.user, "people", "qualify_person")
+        self.client = APIClient()
+        authenticate(self.client, self.user)
+        self.url = f"/api/rest/v1/qualifications/{self.qualification.pk}/"
+
+    def test_patch_cannot_appoint_instructor_without_permission(self):
+        response = self.client.patch(self.url, {"is_instructor": True, "is_maintainer": True}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.qualification.refresh_from_db()
+        self.assertFalse(self.qualification.is_instructor or self.qualification.is_maintainer)
+
+    def test_duplicate_is_a_bad_request(self):
+        response = self.client.post(
+            "/api/rest/v1/qualifications/",
+            {"person": self.person.pk, "machine": self.machine.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Qualification.objects.count(), 1)
+
+    def test_computed_expiry_fields_are_read_only(self):
+        response = self.client.patch(
+            self.url,
+            {"expired": "2020-01-01T00:00:00Z", "last_used": "2020-01-01T00:00:00Z", "expires_at": None},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.qualification.refresh_from_db()
+        self.assertIsNone(self.qualification.expired)
+        self.assertIsNone(self.qualification.last_used)
+
+    def test_qualification_cannot_be_moved_to_another_person_or_machine(self):
+        other_machine = Machine.objects.create(name="n")
+        response = self.client.patch(
+            self.url, {"person": self.other.pk, "machine": other_machine.pk}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.qualification.refresh_from_db()
+        self.assertEqual(self.qualification.person, self.person)
+        self.assertEqual(self.qualification.machine, self.machine)
+
+    def test_bad_values(self):
+        for data in (
+            {"person": "abc", "machine": self.machine.pk},
+            {"person": 99999, "machine": self.machine.pk},
+            {"person": self.other.pk, "machine": self.machine.pk, "permission_level": "root"},
+            {"person": [self.other.pk], "machine": self.machine.pk},
+            {"person": None, "machine": self.machine.pk},
+        ):
+            response = self.client.post("/api/rest/v1/qualifications/", data, format="json")
+            self.assertEqual(response.status_code, 400, data)
+        self.assertEqual(Qualification.objects.count(), 1)
+
+    def test_filters_with_bad_ids_do_not_crash(self):
+        grant(self.user, "people", "view_qualification")
+        self.user = RFIDingUser.objects.get(pk=self.user.pk)
+        authenticate(self.client, self.user)
+        for query in ("?person=abc", "?machine=1;DROP", "?person=", "?person=-1", "?machine=99999999999999999999"):
+            response = self.client.get("/api/rest/v1/qualifications/" + query)
+            self.assertIn(response.status_code, (200, 400), query)
+
+    def test_view_permission_needed_to_list(self):
+        reader = RFIDingUser.objects.create_user(email="reader@example.com", password="pw")
+        authenticate(self.client, reader)
+        self.assertEqual(self.client.get("/api/rest/v1/qualifications/").status_code, 403)

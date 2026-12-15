@@ -85,6 +85,15 @@ ESPHOME_VERIFY_SERVER = True
 # to ask the web server which version it runs, e.g. "https://rfiding.example.com".
 HEALTH_CHECK_URL = ""
 
+# Set host, port, username, password and use_tls in OPTIONS. Mail is sent inside
+# requests: without a timeout a hanging SMTP server blocks them, and the site, forever.
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {"host": "localhost", "timeout": 10},
+    },
+}
+
 # Configure your space
 # Clients changing the space state must send this secret. An empty secret is
 # rejected; generate one like the SECRET_KEY above.

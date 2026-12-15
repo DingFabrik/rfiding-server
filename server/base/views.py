@@ -4,10 +4,8 @@ import django
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from auditlog.models import LogEntry
 from django.utils.translation import gettext_lazy as _
-from django.core.cache import cache
-from django.http import Http404, HttpRequest, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
-from django.utils.cache import get_cache_key
 
 from django.conf import settings
 from machines.models import Machine
@@ -183,13 +181,6 @@ class AuditlogView(TitleMixin, PartialListMixin, PermissionRequiredMixin, ListVi
         context["model"] = self.model
         return context
 
-
-def expire_page(path):
-    request = HttpRequest()
-    request.path = path
-    key = get_cache_key(request)
-    if cache.has_key(key):
-        cache.delete(key)
 
 class UniversalSearchView(LoginRequiredMixin, TitleMixin, TemplateView):
     title = _("Search")

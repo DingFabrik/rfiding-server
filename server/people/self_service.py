@@ -93,9 +93,9 @@ class QualificationRow:
         return machine.location or (machine.parent.location if machine.parent else None)
 
 
-def _expiry_rule(qualification):
+def _expiry_rule(qualification, now):
     machine = qualification.machine
-    if qualification.expired is not None:
+    if qualification.is_expired(now):
         if qualification.last_used is None:
             days = machine.qualification_expiry_unused_days
             if days:
@@ -148,7 +148,7 @@ def build_qualification_rows(person, now=None):
     )
     for qualification in qualifications:
         expires_at = qualification.expires_at
-        if qualification.expired is not None:
+        if qualification.is_expired(now):
             status, label = "expired", _("Expired")
             expires = expires_at or qualification.expired
         elif expires_at is not None and expires_at <= warn_after:
@@ -161,7 +161,7 @@ def build_qualification_rows(person, now=None):
         else:
             status, label, expires = "valid", _("Valid"), expires_at
         rows.append(
-            QualificationRow(qualification, status, label, expires, _expiry_rule(qualification))
+            QualificationRow(qualification, status, label, expires, _expiry_rule(qualification, now))
         )
 
     order = {"expiring": 0, "expired": 1, "valid": 2}

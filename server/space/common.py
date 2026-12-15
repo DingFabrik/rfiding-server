@@ -1,23 +1,23 @@
+import logging
+
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync, sync_to_async
 from django.conf import settings
+from django.utils.module_loading import import_string
 
 from .models import SpaceState
 
+logger = logging.getLogger(__name__)
+
 channel_layer = get_channel_layer()
 
-state_reporters = []
 
-if hasattr(settings, "SPACE_REPORTERS"):
-    for reporter_conf in settings.SPACE_REPORTERS:
-        reporter_path = reporter_conf["TYPE"].split(".")
-        module = ".".join(reporter_path[:-1])
-        reporter_class_name = reporter_path[-1]
-        reporter = getattr(
-            __import__(module, fromlist=[reporter_class_name]), reporter_class_name
-        )
-        reporter_settings = reporter_conf.get("SETTINGS", {})
-        state_reporters.append(reporter(reporter_settings))
+def load_reporters(configs):
+    """The reporters configured in SPACE_REPORTERS: {"TYPE": dotted class path, "SETTINGS": {...}}."""
+    return [import_string(config["TYPE"])(config.get("SETTINGS", {})) for config in configs]
+
+
+state_reporters = load_reporters(getattr(settings, "SPACE_REPORTERS", []))
 
 
 def get_current_space_state():
@@ -48,7 +48,11 @@ def update_space_state(new_state):
             "space_state", {"type": "space_state", "state": new_state}
         )
     for reporter in state_reporters:
-        reporter.report(state)
+        # The state is saved already: a failing reporter mustn't fail the change.
+        try:
+            reporter.report(state)
+        except Exception:
+            logger.exception("%s could not report the space state", type(reporter).__name__)
     return state
 
 

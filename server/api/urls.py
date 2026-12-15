@@ -25,7 +25,6 @@ from api.viewsets.locations import LocationViewSet
 from api.viewsets.space import SpaceStateViewSet
 from api.viewsets.users import UserViewSet, GroupViewSet, UserWidgetViewSet
 from api.viewsets.comments import CommentViewSet
-from api.viewsets.firmware import FirmwareViewSet
 from api.viewsets.auditlog import AuditLogViewSet
 
 app_name = "api"
@@ -49,7 +48,6 @@ router.register("users", UserViewSet)
 router.register("groups", GroupViewSet)
 router.register("widgets", UserWidgetViewSet, basename="widget")
 router.register("comments", CommentViewSet, basename="comment")
-router.register("firmware", FirmwareViewSet)
 router.register("audit-log", AuditLogViewSet, basename="auditlogentry")
 
 v1_urls = router.urls + [

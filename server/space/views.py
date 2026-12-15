@@ -13,8 +13,7 @@ class ShowSpaceStatus(TemplateView):
         context = super().get_context_data(**kwargs)
         context["state"] = SpaceState.objects.first()
         context["space_name"] = settings.SPACE_NAME
-        if hasattr(settings, "SPACE_CONTACT"):
-            context["space_contact"] = settings.SPACE_CONTACT
+        context["space_contact"] = settings.SPACE_CONTACT
         if context["state"] is not None:
             context["state_text"] = (
                 _("open") if context["state"].is_open else _("closed")

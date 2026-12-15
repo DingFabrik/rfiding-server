@@ -260,6 +260,11 @@ class Machine(TimestampedModel):
                     "This locker already has a compartment with this ID."
                 ),
             ),
+            models.CheckConstraint(
+                condition=~models.Q(parent=models.F("pk")),
+                name="machine_not_own_parent",
+                violation_error_message=_("A machine can't be its own parent."),
+            ),
         ]
         permissions = (
             ("view_machine_state", _("View Machine State")),
@@ -289,14 +294,6 @@ class Machine(TimestampedModel):
         return self.qualified_people.filter(is_instructor=True)
 
     @property
-    def maintainers(self):
-        return self.qualified_people.filter(is_maintainer=True)
-
-    @property
-    def is_active(self):
-        return self.state == Machine.MachineStatus.ACTIVE
-
-    @property
     def type_icon(self):
         """Lucide icon representing the machine type."""
         return {
@@ -318,7 +315,8 @@ class Machine(TimestampedModel):
             return datetime.time(23, 59, 59)
         now = datetime.datetime.now()
         weekday, current_time = now.weekday(), now.time()
-        return min(
+        # The window ending last covers all the time until its end.
+        return max(
             (
                 time.end_time
                 for time in times

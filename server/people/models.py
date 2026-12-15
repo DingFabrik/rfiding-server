@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.translation import gettext_lazy as _
@@ -80,6 +81,14 @@ class Person(TimestampedModel):
         indexes = [
             models.Index(fields=["name"]),
         ]
+        constraints = [
+            # Sign-in matches emails ignoring case, so two of them may not differ only by case.
+            models.UniqueConstraint(
+                Lower("email"),
+                name="unique_person_email_ignoring_case",
+                violation_error_message=_("A person with this e-mail address already exists."),
+            ),
+        ]
         permissions = (
             ("change_instructor", _("Can manage instructors")),
             ("comment_person", _("Can comment on people")),
@@ -87,9 +96,6 @@ class Person(TimestampedModel):
 
     def get_absolute_url(self):
         return reverse("people:detail", kwargs={"pk": self.pk})
-
-    def get_update_url(self):
-        return reverse("people:update", kwargs={"pk": self.pk})
 
     def generate_detail_key(self):
         """Generate a new self-service detail page key, valid for PERSON_DETAIL_KEY_VALID_HOURS."""
@@ -297,9 +303,15 @@ class Qualification(TimestampedModel):
             notified_at=None,
         )
 
+    def is_expired(self, now=None):
+        """Expired, or past its expiry: `expired` is only set by the next expire_qualifications run."""
+        if self.expired is not None:
+            return True
+        return self.expires_at is not None and self.expires_at <= (now or timezone.now())
+
     @property
     def expires_soon(self):
-        if self.expired is not None or self.expires_at is None:
+        if self.expires_at is None or self.is_expired():
             return False
         return self.expires_at <= timezone.now() + timedelta(
             days=QUALIFICATION_EXPIRY_WARNING_DAYS

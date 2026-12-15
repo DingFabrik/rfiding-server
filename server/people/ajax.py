@@ -1,5 +1,5 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views import View
@@ -7,6 +7,7 @@ from django.views import View
 from base.utils import get_int_list
 
 from .models import Person
+from .services import instructing_qualifications
 
 AUTOCOMPLETE_RESULT_LIMIT = 20
 
@@ -55,3 +56,30 @@ class QualifyablePersonAutocompleteView(PermissionRequiredMixin, View):
             "qualifyable_person_results.html",
             {"people": people},
         )
+
+
+class InstructorAutocompleteView(PermissionRequiredMixin, View):
+    """Search partial backing the "Instructed By" field of the qualify form.
+
+    Suggests matching instructors of the machines in `machine_ids`; only if there
+    are none, other people qualified for them. A blank term matches everyone."""
+
+    permission_required = "people.qualify_person"
+
+    def get(self, request):
+        term = request.GET.get("term", "").strip()
+        matches = instructing_qualifications().filter(
+            Q(person__name__icontains=term) | Q(person__email__icontains=term),
+            machine__in=get_int_list(request.GET, "machine_ids"),
+        )
+        instructors = matches.filter(is_instructor=True)
+        if instructors.exists():
+            matches = instructors
+        people = (
+            Person.objects.filter(pk__in=matches.values("person"))
+            .prefetch_related(
+                Prefetch("qualifications", queryset=instructing_qualifications())
+            )
+            .order_by("name")[:AUTOCOMPLETE_RESULT_LIMIT]
+        )
+        return render(request, "instructor_results.html", {"people": people})

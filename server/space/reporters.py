@@ -1,5 +1,6 @@
 from abc import abstractmethod
 from django.conf import settings
+from django.core.mail import send_mail
 from django.utils.translation import gettext_lazy as _
 from django.utils import timezone, formats
 import logging
@@ -14,13 +15,17 @@ REPORTER_REQUEST_TIMEOUT_SECONDS = 5
 space_name = settings.SPACE_NAME
 
 
+def state_message(state):
+    return _("{} is now {}").format(space_name, _("open") if state.is_open else _("closed"))
+
+
 class StateReporter:
     def __init__(self, settings):
         self.settings = settings
 
     @abstractmethod
     def report(self, state):
-        pass
+        """Tells the outside world about the new `state`."""
 
 
 class ConsoleReporter(StateReporter):
@@ -38,10 +43,9 @@ class SlackReporter(StateReporter):
         self.client = WebClient(
             token=settings["SLACK_TOKEN"], timeout=REPORTER_REQUEST_TIMEOUT_SECONDS
         )
-        if "SLACK_CHANNEL" in settings:
-            self.channel = settings["SLACK_CHANNEL"]
-        if "SLACK_BOT_NAME" in settings:
-            self.bot_name = settings["SLACK_BOT_NAME"]
+        # KeyError at startup beats failing on every state change.
+        self.channel = settings["SLACK_CHANNEL"]
+        self.bot_name = settings.get("SLACK_BOT_NAME")
 
     def report(self, state):
         logger.debug(
@@ -49,10 +53,7 @@ class SlackReporter(StateReporter):
         )
         self.client.chat_postMessage(
             channel=self.channel,
-            text=_("{} {} is now {}").format(
-                "🟢" if state.is_open else "🔴",
-                space_name, _("open") if state.is_open else _("closed")
-            ),
+            text="{} {}".format("🟢" if state.is_open else "🔴", state_message(state)),
             attachments=[
                 {
                     "color": "#9BE564" if state.is_open else "#F95738",
@@ -78,9 +79,26 @@ class SlackReporter(StateReporter):
 
 
 class EmailReporter(StateReporter):
+    """Mails the new state to SETTINGS["RECIPIENTS"] through Django's email backend."""
+
+    def __init__(self, settings):
+        super().__init__(settings)
+        # KeyError at startup beats failing on every state change.
+        self.recipients = list(settings["RECIPIENTS"])
+
     def report(self, state):
         logger.debug(
             f"Reporting new state to email: {'open' if state.is_open else 'closed'}"
+        )
+        message = state_message(state)
+        changed_at = formats.date_format(
+            timezone.localtime(state.created), "SHORT_DATETIME_FORMAT"
+        )
+        send_mail(
+            message,
+            f"{message} ({changed_at})",
+            settings.DEFAULT_FROM_EMAIL,
+            self.recipients,
         )
 
 
@@ -95,8 +113,8 @@ class HttpReporter(StateReporter):
                 self.settings[specific_url], timeout=REPORTER_REQUEST_TIMEOUT_SECONDS
             )
             return
-        params = self.settings.get("PARAMS", {})
-        params["state"] = "1" if state.is_open else "0"
+        # A copy: the settings dict is shared.
+        params = {**self.settings.get("PARAMS", {}), "state": "1" if state.is_open else "0"}
         requests.get(
             self.settings["URL"],
             params=params,

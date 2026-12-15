@@ -37,7 +37,10 @@ class UnknownTokenConsumer(AsyncWebsocketConsumer):
     async def unknown_token_list_changed(self, event):
         tokens = [
             token
-            async for token in UnknownToken.objects.select_related("machine").all()
+            # The first page only, like the page this updates.
+            async for token in UnknownToken.objects.select_related("machine")[
+                : self.user.page_length
+            ]
         ]
         if len(tokens) == 0:
             html = render_to_string("unknown_tokens_empty.html")

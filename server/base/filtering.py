@@ -27,6 +27,17 @@ class Filter:
             value = self.get_default(request)
         return value
 
+    def allowed_values(self):
+        """The values a query may use, or None for any. A mapping handles unknown values itself."""
+        if self.choices is None or self.mapping is not None:
+            return None
+        return {"all"} | {str(key) for key, _label in self.get_options()}
+
+    def clean(self, value):
+        # A stale or mistyped URL must not reach the query: "abc" for an ID field crashes it.
+        allowed = self.allowed_values()
+        return value if allowed is None or str(value) in allowed else None
+
     def resolve(self, value):
         if self.mapping is not None:
             if value in self.mapping:
@@ -59,6 +70,10 @@ class MultipleChoiceFilter(Filter):
         for value in data.getlist(param_name):
             values.extend(v for v in value.split(",") if v)
         return values
+
+    def clean(self, value):
+        allowed = self.allowed_values()
+        return value if allowed is None else [v for v in value if v in allowed]
 
     def resolve(self, value):
         if "all" in value:
@@ -97,6 +112,8 @@ class FilterSet(metaclass=FilterSetMeta):
         queryset = self.queryset
         for name, filter_ in self.declared_filters.items():
             value = filter_.get_value(self.data, self.param_name(name), self.request)
+            if value is not None:
+                value = filter_.clean(value)
             if value is None:
                 continue
             kwargs = filter_.resolve(value)

@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import json
 import logging
 
 from asgiref.sync import sync_to_async
@@ -27,7 +28,25 @@ async def has_perm(user, perm):
     return user.is_authenticated and await sync_to_async(user.has_perm)(perm)
 
 
-class MachineStateConsumer(AsyncJsonWebsocketConsumer):
+class JsonConsumer(AsyncJsonWebsocketConsumer):
+    """Ignores client messages that aren't a JSON object instead of crashing."""
+
+    @classmethod
+    async def decode_json(cls, text_data):
+        try:
+            return json.loads(text_data)
+        except ValueError:
+            return None
+
+    async def receive_json(self, content, **kwargs):
+        if isinstance(content, dict):
+            await self.receive_object(content)
+
+    async def receive_object(self, content):
+        """A JSON object the client sent."""
+
+
+class MachineStateConsumer(JsonConsumer):
     """Shows a machine's live state; the machine manager pushes changes."""
 
     machine = None
@@ -52,7 +71,7 @@ class MachineStateConsumer(AsyncJsonWebsocketConsumer):
         if self.group is not None:
             await self.channel_layer.group_discard(self.group, self.channel_name)
 
-    async def receive_json(self, content, **kwargs):
+    async def receive_object(self, content):
         command = content.get("command")
         if command is None or not self.can_send_commands:
             return
@@ -83,7 +102,7 @@ class MachineStateConsumer(AsyncJsonWebsocketConsumer):
         )
 
 
-class MachineLogConsumer(AsyncJsonWebsocketConsumer):
+class MachineLogConsumer(JsonConsumer):
     """Streams a machine's logs while the log window is open."""
 
     machine = None

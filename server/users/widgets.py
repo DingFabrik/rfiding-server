@@ -9,12 +9,15 @@ from people.models import Person
 from tokens.models import Token
 from machines.models import Machine, MachineRegistrationRequest
 from access_log.models import ACCESS_LOG_TYPES, AccessLog
+from access_log.statistics import get_space_open_intervals
 from space.models import SpaceState
 
 SPACE_HEATMAP_WEEKS = 12
 
 
 def _split_seconds_by_day(start, end):
+    # Local days: times from the database are in UTC.
+    start, end = timezone.localtime(start), timezone.localtime(end)
     tz = start.tzinfo
     day = start.date()
     while day <= end.date():
@@ -104,31 +107,10 @@ class WidgetDataProvider():
         tz = timezone.get_current_timezone()
         window_start = datetime.combine(start_date, time.min, tzinfo=tz)
 
-        prior_entry = (
-            SpaceState.objects.filter(created__lt=window_start)
-            .order_by("-created")
-            .first()
-        )
-        entries = list(
-            SpaceState.objects.filter(created__gte=window_start).order_by("created")
-        )
-
         day_seconds = {}
-
-        def record(start, end):
+        for start, end in get_space_open_intervals(window_start, timezone.now()) or []:
             for day, seconds in _split_seconds_by_day(start, end):
-                if start_date <= day <= end_date:
-                    day_seconds[day] = day_seconds.get(day, 0) + seconds
-
-        open_since = window_start if prior_entry is not None and prior_entry.is_open else None
-        for entry in entries:
-            if entry.is_open:
-                open_since = entry.created
-            elif open_since is not None:
-                record(open_since, entry.created)
-                open_since = None
-        if open_since is not None:
-            record(open_since, timezone.now())
+                day_seconds[day] = day_seconds.get(day, 0) + seconds
 
         max_hours = max(day_seconds.values(), default=0) / 3600
 

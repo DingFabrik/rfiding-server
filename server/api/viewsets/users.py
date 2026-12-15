@@ -110,6 +110,8 @@ class UserWidgetViewSet(BaseModelViewSet):
     @action(detail=False, methods=["post"])
     def reorder(self, request):
         order = request.data.get("order", [])
+        if not isinstance(order, list):
+            raise ValidationError({"order": "Expected a list of widget IDs."})
         widgets_by_pk = {str(widget.pk): widget for widget in self.get_queryset()}
         updated = []
         for position, pk in enumerate(order):

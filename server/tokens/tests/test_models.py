@@ -1,10 +1,11 @@
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from machines.api.common import check_access
 from machines.models import Machine
 from people.models import Person
 from tokens.forms import TokenForm
-from tokens.models import Token, TokenType
+from tokens.models import Token, TokenType, UnknownToken
 from tokens.serializers import TokenSerializer
 
 
@@ -40,3 +41,14 @@ class TokenSerialTests(TestCase):
         self.form("abcd1234").save()
         Token.objects.get().archive()
         self.assertTrue(self.form("abcd1234").is_valid())
+
+
+class UnknownTokenTests(TestCase):
+    def test_one_row_per_serial_and_machine(self):
+        machine = Machine.objects.create(name="m")
+        UnknownToken.objects.create(serial="abcd", machine=machine)
+        # Two checks of the same tag at once: get_or_create falls back to this row.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            UnknownToken.objects.create(serial="abcd", machine=machine)
+        UnknownToken.objects.get_or_create(serial="abcd", machine=machine)
+        self.assertEqual(UnknownToken.objects.count(), 1)

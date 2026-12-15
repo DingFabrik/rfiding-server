@@ -251,3 +251,76 @@ class ProvideForWidgetsTests(TestCase):
         w2 = self.make_widget("token_counts")
         provider.provide_for_widgets([w2])
         self.assertEqual(w1.data["total_count"], w2.data["total_count"])
+
+
+class WidgetDataEdgeCaseTests(TestCase):
+    def test_same_widget_twice_and_unknown_widgets(self):
+        from django.test.utils import CaptureQueriesContext
+        from django.db import connection
+
+        user = User.objects.create_user(email="u@example.com", password="pw")
+        kinds = ["token_counts", "machine_counts", "people_counts", "access_log_latest", "access_log_chart",
+                 "audit_log_latest", "pending_registration_requests", "space_status", "machines_maintenance"]
+        widgets = [UserWidget(user=user, widget=kind) for kind in kinds * 2] + [UserWidget(user=user, widget="gone")]
+        provider = WidgetDataProvider()
+        with CaptureQueriesContext(connection) as once:
+            provider.provide_for_widgets(widgets[: len(kinds)])
+        with CaptureQueriesContext(connection) as again:
+            provider.provide_for_widgets(widgets[len(kinds):])
+        # The second copy reuses the data: only the per-widget slices query again.
+        self.assertLess(len(again), len(once))
+        self.assertFalse(hasattr(widgets[-1], "data"))
+
+    def test_heatmap_levels_are_relative_to_the_busiest_day(self):
+        from datetime import datetime, time
+        from unittest.mock import patch
+
+        today = timezone.localdate()
+        monday = today - timedelta(days=today.weekday() + 7)
+        tz = timezone.get_current_timezone()
+        for offset, hours in enumerate((10, 7, 5, 3, 1)):
+            day = monday + timedelta(days=offset)
+            opened = datetime.combine(day, time(8), tzinfo=tz)
+            for is_open, at in ((True, opened), (False, opened + timedelta(hours=hours))):
+                state = SpaceState.objects.create(is_open=is_open)
+                SpaceState.objects.filter(pk=state.pk).update(created=at)
+        provider = WidgetDataProvider()
+        with patch("users.widgets.timezone.now", return_value=timezone.now()):
+            provider.prepare_space_status()
+        cells = {cell["date"]: cell["level"] for week in provider.data["spaceHeatmapWeeks"] for cell in week if cell}
+        self.assertEqual([cells[monday + timedelta(days=i)] for i in range(6)], [5, 4, 3, 2, 1, 0])
+
+
+class HeatmapTimeZoneTests(TestCase):
+    def test_hours_count_on_the_local_day(self):
+        from datetime import datetime, time
+        from zoneinfo import ZoneInfo
+
+        berlin = ZoneInfo("Europe/Berlin")
+        with timezone.override(berlin):
+            today = timezone.localdate()
+            day = today - timedelta(days=today.weekday() + 7)  # Monday last week
+            # 00:30-02:30 in Berlin is the evening before in UTC.
+            for is_open, at in ((True, time(0, 30)), (False, time(2, 30))):
+                state = SpaceState.objects.create(is_open=is_open)
+                SpaceState.objects.filter(pk=state.pk).update(created=datetime.combine(day, at, tzinfo=berlin))
+            provider = WidgetDataProvider()
+            provider.prepare_space_status()
+        hours = {cell["date"]: cell["hours"] for week in provider.data["spaceHeatmapWeeks"] for cell in week if cell}
+        self.assertEqual(hours[day], 2)
+        self.assertEqual(hours[day - timedelta(days=1)], 0)
+
+    def test_split_at_midnight(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        from users.widgets import _split_seconds_by_day
+
+        berlin = ZoneInfo("Europe/Berlin")
+        with timezone.override(berlin):
+            start = datetime(2026, 3, 2, 23, 0, tzinfo=berlin)
+            parts = list(_split_seconds_by_day(start, datetime(2026, 3, 3, 1, 0, tzinfo=berlin)))
+            self.assertEqual([(d.day, s) for d, s in parts], [(2, 3600), (3, 3600)])
+            # Ending exactly at midnight adds nothing to the next day.
+            parts = list(_split_seconds_by_day(start, datetime(2026, 3, 3, 0, 0, tzinfo=berlin)))
+            self.assertEqual([(d.day, s) for d, s in parts], [(2, 3600)])

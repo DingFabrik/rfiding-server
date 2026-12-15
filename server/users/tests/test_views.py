@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
 from django.urls import reverse
 
+from machines.models import Machine
 from users.models import UserWidget
 
 User = get_user_model()
@@ -349,3 +350,97 @@ class UserFormAutocompleteTests(TestCase):
         self.assert_autocomplete_off(
             self.client.get(reverse("users:update", kwargs={"pk": other.pk}))
         )
+
+
+class WidgetPermissionTests(TestCase):
+    """A widget the user may no longer see must not show its data anywhere."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="user@example.com", password="pass")
+        self.client.force_login(self.user)
+        # E.g. added while the user still had the permission, or through the API.
+        self.widget = UserWidget.objects.create(user=self.user, widget="audit_log_latest", width=4)
+        Machine.objects.create(name="Secret machine")
+
+    def test_update_does_not_render_a_hidden_widget(self):
+        response = self.client.post(
+            reverse("users:widgets:update", kwargs={"pk": self.widget.pk}), {"width": 6}, HTTP_HX_REQUEST="true"
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, "Secret machine", status_code=404)
+
+    def test_home_data_skips_it(self):
+        response = self.client.get(reverse("users:widgets:home"), {"widget_id": self.widget.pk})
+        self.assertNotContains(response, "Secret machine")
+
+    def test_it_can_still_be_deleted(self):
+        response = self.client.post(reverse("users:widgets:delete", kwargs={"pk": self.widget.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(UserWidget.objects.exists())
+
+    def test_create_refuses_it(self):
+        self.client.post(reverse("users:widgets:create"), {"widget": "audit_log_latest", "width": 4})
+        self.assertEqual(UserWidget.objects.count(), 1)
+
+    def test_bad_widget_input(self):
+        for data in ({"widget": "nope", "width": 4}, {"widget": "token_counts", "width": -1},
+                     {"widget": "token_counts", "width": "x"}, {"widget": "token_counts", "width": 10**12}):
+            self.assertEqual(self.client.post(reverse("users:widgets:create"), data).status_code, 200, data)
+        self.assertEqual(UserWidget.objects.count(), 1)
+
+
+class UserPagesEdgeCaseTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser("admin@example.com", "pw")
+        self.client.force_login(self.admin)
+
+    def test_delete_titles(self):
+        user = User.objects.create_user(email="u@example.com", password="pw", name="Uma")
+        self.assertIn("Uma", str(self.client.get(reverse("users:delete", args=[user.pk])).context["html_title"]))
+        group = Group.objects.create(name="Staff")
+        self.assertIn("Staff", str(self.client.get(reverse("users:groups:delete", args=[group.pk])).context["html_title"]))
+
+    def test_widget_form_pages(self):
+        self.assertEqual(self.client.get(reverse("users:widgets:create")).context["form_url"], reverse("users:widgets:create"))
+        widget = UserWidget.objects.create(user=self.admin, widget="token_counts")
+        url = reverse("users:widgets:update", args=[widget.pk])
+        self.assertEqual(self.client.get(url).context["form_url"], url)
+        response = self.client.get(reverse("users:widgets:delete", args=[widget.pk]))
+        self.assertIn(str(widget.title), str(response.context["html_title"]))
+
+    def test_widget_delete_request(self):
+        widget = UserWidget.objects.create(user=self.admin, widget="token_counts")
+        self.client.delete(reverse("users:widgets:delete", args=[widget.pk]))
+        self.assertFalse(UserWidget.objects.exists())
+
+
+class ThemeTagTests(TestCase):
+    def test_modes(self):
+        from users.templatetags.user_extra import theme_html_attrs, theme_style_block, widget_icon
+
+        user = User(theme_mode="dark", light_theme="red", dark_theme="teal")
+        self.assertEqual(theme_html_attrs(user), 'data-theme="teal-dark"')
+        self.assertEqual(theme_style_block(user), "")
+        user.theme_mode = "light"
+        self.assertEqual(theme_html_attrs(user), 'data-theme="red-light"')
+        user.theme_mode = "system"
+        self.assertIn("--accent-teal", theme_style_block(user))
+        self.assertTrue(widget_icon("token_counts"))
+
+    def test_stored_values_outside_the_choices_cannot_inject(self):
+        from users.templatetags.user_extra import theme_html_attrs, theme_style_block
+
+        user = User(theme_mode="dark", dark_theme='"><script>', light_theme="x} body{}")
+        self.assertEqual(theme_html_attrs(user), 'data-theme="blue-dark"')
+        user.theme_mode = "system"
+        self.assertNotIn("<script>", theme_style_block(user))
+        self.assertNotIn("x}", theme_style_block(user))
+
+
+class WidgetUpdateFullPageTests(TestCase):
+    def test_redirects_home(self):
+        user = User.objects.create_user(email="u@example.com", password="pw")
+        self.client.force_login(user)
+        widget = UserWidget.objects.create(user=user, widget="token_counts", width=4)
+        response = self.client.post(reverse("users:widgets:update", args=[widget.pk]), {"width": 6})
+        self.assertRedirects(response, reverse("home"), fetch_redirect_response=False)

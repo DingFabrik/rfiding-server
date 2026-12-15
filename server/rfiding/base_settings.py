@@ -12,19 +12,13 @@ VERSION = "unknown"
 CHANGELOG_DIR = BASE_DIR / "../changelog"
 # adopt path to your pyproject.toml
 pyproject_toml_file = BASE_DIR / "../pyproject.toml"
-if pyproject_toml_file.exists() and pyproject_toml_file.is_file():
+if pyproject_toml_file.is_file():  # pragma: no branch
     with open(pyproject_toml_file, "rb") as f:
         data = tomllib.load(f)
-    # check project.version
-    if "project" in data and "version" in data["project"]:
-        VERSION = data["project"]["version"]
-    # check tool.poetry.version
-    elif (
-        "tool" in data
-        and "poetry" in data["tool"]
-        and "version" in data["tool"]["poetry"]
-    ):
-        VERSION = data["tool"]["poetry"]["version"]
+    # PEP 621 [project], or Poetry's own [tool.poetry].
+    VERSION = data.get("project", {}).get("version") or data.get("tool", {}).get("poetry", {}).get(
+        "version", VERSION
+    )
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = "django-insecure-35c6=m7c4nu++9cw5ipmxz$klg_8(rf%b1*1(%rvq&cqcml$cd"
@@ -55,7 +49,6 @@ INSTALLED_APPS = [
     "axes",
     "access_log",
     "base",
-    "firmware",
     "holidays",
     "locations",
     "machines",
@@ -222,6 +215,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "user": "1000/hour",
         "machine_register": "30/hour",
+        # Wrong space secrets per client; right ones are never limited.
+        "space_state_secret": "10/hour",
     },
 }
 
@@ -300,9 +295,7 @@ CELERY_RESULT_BACKEND = "django-db"
 
 
 def filter_unknown_token(record):
-    if record.msg.startswith("Unknown token used"):
-        return True
-    return False
+    return str(record.msg).startswith("Unknown token used")
 
 
 LOGGING = {
@@ -378,7 +371,7 @@ SLOW_QUERY_THRESHOLD_MS = 500
 # Tests deliberately trigger failures (lockouts, unreachable machines, raised
 # exceptions) that would otherwise be printed to stderr by Python's last-resort
 # handler. assertLogs still works, since it installs its own handler.
-if "test" in sys.argv:
+if "test" in sys.argv:  # pragma: no branch
     LOGGING["handlers"]["null"] = {"class": "logging.NullHandler"}
     LOGGING["root"] = {"handlers": ["null"]}
     LOGGING["loggers"]["rfiding.slow_queries"]["handlers"] = ["null"]
@@ -410,7 +403,7 @@ SILKY_META = True
 SILKY_INTERCEPT_PERCENT = 100
 # Applies SILKY_INTERCEPT_PERCENT and skips the OAuth endpoints.
 SILKY_INTERCEPT_FUNC = should_record
-if "test" in sys.argv:
+if "test" in sys.argv:  # pragma: no branch
     # Tests don't need recordings, and Silk's writes would slow them down.
     SILKY_INTERCEPT_PERCENT = 0
 

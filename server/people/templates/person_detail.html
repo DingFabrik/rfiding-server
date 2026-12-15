@@ -39,51 +39,53 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-px bg-base-300 border border-neutral/10 rounded-box overflow-hidden mb-6">
-    <div class="bg-base-100 p-4">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Details' %}</h2>
-      <ul class="list text-sm">
-        <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
-          <span class="text-base-content/60">{% trans 'Member ID' %}</span>
-          <span class="font-medium text-right">{% include 'snippets/id_display.html' with value=person.member_id %}</span>
-        </li>
-        <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
-          <span class="text-base-content/60">{% trans 'E-Mail' %}</span>
-          <span class="font-medium truncate text-right"><a class="link-hover" href="mailto:{{ person.email }}">{{ person.email }}</a></span>
-        </li>
-        {% if person.notes %}
-          <li class="list-row items-start px-0 py-1.5">
-            <span class="text-base-content/60">{% trans 'Notes' %}</span>
-            <span class="font-medium text-right whitespace-pre-line">{{ person.notes }}</span>
-          </li>
-        {% endif %}
-      </ul>
-    </div>
-    <div class="bg-base-100 p-4 lg:col-span-2">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Tokens' %}</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-        {% for token in tokens %}
-          {% include 'token_card.html' %}
-        {% empty %}
-          {% blocktrans asvar empty_tokens_message with name=person.name %}<b>{{ name }}</b> has no tokens.{% endblocktrans %}
-          <div class="col-span-full">
-            {% include 'snippets/empty.html' with icon='ban' message=empty_tokens_message %}
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-
   <div class="mb-5">
     <div role="tablist" class="tabs tabs-box">
-      <a href="{% url 'people:qualifications' person.pk %}" role="tab" class="tab tab-active" id="qualifications-tab" data-tabs-target="#qualifications-tab-pane" aria-selected="true"><i data-lucide="shield-check" class="w-4 h-4 mr-1"></i>{% trans 'Qualifications' %}</a>
-      <div class="tab-content bg-base-100 border-neutral/10" role="tabpanel" id="qualifications-tab-pane" aria-labelledby="qualifications-tab">
-        {% if perms.people.qualify_person %}
-          <div class="flex justify-end mb-2 mx-6 mt-6">
-            <a class="btn btn-primary btn-sm" href="{% url 'people:qualify' person.pk %}" data-shortcut="q" aria-keyshortcuts="q" data-modal-target="hx_modal" hx-get="{% url 'people:qualify' person.pk %}" hx-target="#hx_modal" hx-trigger="click"><i data-lucide="shield-plus" class="w-4 h-4"></i>{% trans 'Add Qualifications' %}</a>
+      <a href="{% url 'people:qualifications' person.pk %}" role="tab" class="tab tab-active" id="overview-tab" data-tabs-target="#overview-tab-pane" aria-selected="true"><i data-lucide="shield-check" class="w-4 h-4 mr-1"></i>{% trans 'Overview' %}</a>
+      <div class="tab-content grid grid-cols-12 gap-2" role="tabpanel" id="overview-tab-pane" aria-labelledby="overview-tab">
+        <div class="col-span-12 lg:col-span-9">
+          <div class="bg-base-100 border-neutral/10 border rounded-box pt-4">
+            <div class="flex justify-between items-center mx-4">
+              <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50">{% trans 'Qualifications' %}</h2>
+              <div class="flex justify-end mb-2">
+                {% if perms.people.qualify_person %}
+                  <a class="btn btn-primary btn-sm" href="{% url 'people:qualify' person.pk %}" data-shortcut="q" aria-keyshortcuts="q" data-modal-target="hx_modal" hx-get="{% url 'people:qualify' person.pk %}" hx-target="#hx_modal" hx-trigger="click"><i data-lucide="shield-plus" class="w-4 h-4"></i>{% trans 'Add Qualifications' %}</a>
+                {% endif %}
+              </div>
+            </div>
+            {% include 'qualifications_table.html' with is_partial=True subject='person' %}
           </div>
-        {% endif %}
-        {% include 'qualifications_table.html' with is_partial=True subject='person' %}
+        </div>
+        <div class="flex flex-col col-span-12 lg:col-span-3 gap-2">
+          <div class="bg-base-100 border-neutral/10 border rounded-box p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Details' %}</h2>
+            <ul class="list text-sm">
+              <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
+                <span class="text-base-content/60">{% trans 'Member ID' %}</span>
+                <span class="font-medium text-right">{% include 'snippets/id_display.html' with value=person.member_id %}</span>
+              </li>
+              <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
+                <span class="text-base-content/60">{% trans 'E-Mail' %}</span>
+                <span class="font-medium truncate text-right"><a class="link-hover" href="mailto:{{ person.email }}">{{ person.email }}</a></span>
+              </li>
+              {% if person.notes %}
+                <li class="list-row items-start px-0 py-1.5">
+                  <span class="text-base-content/60">{% trans 'Notes' %}</span>
+                  <span class="font-medium text-right whitespace-pre-line">{{ person.notes }}</span>
+                </li>
+              {% endif %}
+            </ul>
+          </div>
+          <div class="bg-base-100 border-neutral/10 border rounded-box p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Tokens' %}</h2>
+            {% for token in tokens %}
+              {% include 'token_card.html' %}
+            {% empty %}
+              {% blocktrans asvar empty_tokens_message with name=person.name %}<b>{{ name }}</b> has no tokens.{% endblocktrans %}
+              {% include 'snippets/empty.html' with icon='ban' message=empty_tokens_message %}
+            {% endfor %}
+          </div>
+        </div>
       </div>
       {% if perms.access_log.view_accesslog %}
         <a href="{% url 'access_log:for-person' object.pk %}" role="tab" class="tab" id="accesslog-tab" hx-get="{% url 'access_log:for-person' object.pk %}" hx-target="#accesslog-tab-pane" data-tabs-target="#accesslog-tab-pane" aria-selected="false"><i data-lucide="list" class="w-4 h-4 mr-1"></i>{% trans 'Access Log' %}</a>
@@ -103,7 +105,7 @@
         </div>
       {% endif %}
       {% if perms.people.comment_person %}
-        <button role="tab" class="tab" id="comments-tab" data-tabs-target="#comments-tab-pane" aria-selected="false"><i data-lucide="message-square" class="w-4 h-4 mr-1"></i>{% trans 'Comments' %}</button>
+        <button role="tab" class="tab" id="comments-tab" data-tabs-target="#comments-tab-pane" aria-selected="false"><i data-lucide="message-square" class="w-4 h-4 mr-1"></i>{% trans 'Comments' %}<span id="comments-count" class="ml-1">({{ comments|length }})</span></button>
         <div class="tab-content bg-base-100 border-neutral/10 p-6" role="tabpanel" id="comments-tab-pane" aria-labelledby="comments-tab">
           {% include 'comment_display.html' with comment_url='people:add-comment' %}
         </div>

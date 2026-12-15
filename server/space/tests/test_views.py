@@ -40,3 +40,12 @@ class ShowSpaceStatusTests(TestCase):
     def test_space_name_in_context(self):
         response = self.client.get(self.url)
         self.assertIn("space_name", response.context)
+
+    def test_contact_only_when_configured(self):
+        from django.test import override_settings
+
+        SpaceState.objects.create(is_open=True)
+        with override_settings(SPACE_CONTACT="0123 / 456"):
+            self.assertContains(self.client.get(self.url), "0123 / 456")
+        with override_settings(SPACE_CONTACT=""):
+            self.assertNotContains(self.client.get(self.url), "Contact:")

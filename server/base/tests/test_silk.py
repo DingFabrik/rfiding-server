@@ -25,3 +25,27 @@ class ShouldRecordTests(SimpleTestCase):
         recorded = sum(should_record(self.factory.get("/")) for _ in range(2000))
         self.assertGreater(recorded, 100)
         self.assertLess(recorded, 300)
+
+
+class SilkSetupTests(SimpleTestCase):
+    def test_not_installed_changes_nothing(self):
+        from unittest.mock import patch
+
+        from base.silk import enable_silk
+
+        apps, middleware = ["a"], ["m"]
+        with patch("base.silk.importlib.util.find_spec", return_value=None):
+            enable_silk(apps, middleware)
+        self.assertEqual((apps, middleware), (["a"], ["m"]))
+
+    def test_profile_is_a_no_op_without_silk(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from base.silk import silk_profile
+
+        def view():
+            return "ok"
+
+        with patch("base.silk.settings", SimpleNamespace(INSTALLED_APPS=["django.contrib.admin"])):
+            self.assertIs(silk_profile("x")(view), view)

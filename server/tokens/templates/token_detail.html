@@ -54,36 +54,39 @@
     </div>
   </div>
 
-    <div class="border border-neutral/10 bg-base-100 p-4 w-full rounded-box mb-6">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Details' %}</h2>
-      <ul class="list text-sm">
-        <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
-          <span class="text-base-content/60">{% trans 'Label' %}</span>
-          <span class="font-medium text-right">{{ object.format_label|default:'--' }}</span>
-        </li>
-        <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
-          <span class="text-base-content/60">{% trans 'Type' %}</span>
-          <span class="font-medium text-right">{{ object.type|default:'--' }}</span>
-        </li>
-        {% if object.archived %}
-          <li class="list-row items-center px-0 py-1.5 {% if object.notes %}border-b border-base-200{% endif %}">
-            <span class="text-base-content/60">{% trans 'Archived' %}</span>
-            <span class="font-medium tabular-nums text-right">{{ object.archived }}</span>
+  <div class="grid grid-cols-12 gap-2 mb-5">
+    <div class="col-span-12 lg:col-span-9">
+      <div class="bg-base-100 border-neutral/10 border rounded-box pt-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2 mx-4">{% trans 'Access Log' %}</h2>
+        <div hx-get="{% url "access_log:for-token" object.pk %}" hx-trigger="load"></div>
+      </div>
+    </div>
+    <div class="flex flex-col col-span-12 lg:col-span-3 gap-2">
+      <div class="bg-base-100 border-neutral/10 border rounded-box p-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Details' %}</h2>
+        <ul class="list text-sm">
+          <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
+            <span class="text-base-content/60">{% trans 'Label' %}</span>
+            <span class="font-medium text-right">{{ object.format_label|default:'--' }}</span>
           </li>
-        {% endif %}
-        {% if object.notes %}
-          <li class="list-row items-start px-0 py-1.5">
-            <span class="text-base-content/60">{% trans 'Notes' %}</span>
-            <span class="font-medium text-right whitespace-pre-line">{{ object.notes }}</span>
+          <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
+            <span class="text-base-content/60">{% trans 'Type' %}</span>
+            <span class="font-medium text-right">{{ object.type|default:'--' }}</span>
           </li>
-        {% endif %}
-      </ul>
-  </div>
-
-  <div class="mb-5">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Access Log' %}</h2>
-    <div class="bg-base-100 border border-neutral/10 rounded-box"
-      hx-get="{% url "access_log:for-token" object.pk %}" hx-trigger="load">
+          {% if object.archived %}
+            <li class="list-row items-center px-0 py-1.5 {% if object.notes %}border-b border-base-200{% endif %}">
+              <span class="text-base-content/60">{% trans 'Archived' %}</span>
+              <span class="font-medium tabular-nums text-right">{{ object.archived }}</span>
+            </li>
+          {% endif %}
+          {% if object.notes %}
+            <li class="list-row items-start px-0 py-1.5">
+              <span class="text-base-content/60">{% trans 'Notes' %}</span>
+              <span class="font-medium text-right whitespace-pre-line">{{ object.notes }}</span>
+            </li>
+          {% endif %}
+        </ul>
+      </div>
     </div>
   </div>
 {% endblock %}

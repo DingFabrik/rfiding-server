@@ -157,3 +157,18 @@ class SharedCacheCheckTests(SimpleTestCase):
     @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": "redis://localhost:6379/1"}})
     def test_shared_cache(self):
         self.assertEqual(checks.check_shared_cache(None), [])
+
+
+class BuildIdTests(SimpleTestCase):
+    def test_hash_changes_with_the_files_and_ignores_missing_ones(self):
+        import os
+        from unittest.mock import patch
+
+        from base import build
+
+        with patch.dict(os.environ, {"RFIDING_BUILD_ID": ""}):
+            first = build.current_version()
+            with patch.object(build, "DEPENDENCY_FILES", ("pyproject.toml", "missing.lock")):
+                without_lock = build.current_version()
+        self.assertEqual(len(first), 12)
+        self.assertNotEqual(first, without_lock)

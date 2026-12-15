@@ -2,11 +2,9 @@ from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.db import DatabaseError
 
+from .esphome import bridge
+
 IN_MEMORY_CHANNEL_LAYER = "channels.layers.InMemoryChannelLayer"
-
-
-def client_api_enabled():
-    return getattr(settings, "ENABLE_CLIENT_API", False)
 
 
 def channel_layer_backend():
@@ -16,7 +14,7 @@ def channel_layer_backend():
 @register(deploy=True)
 def check_client_api_channel_layer(app_configs, **kwargs):
     """The website and `manage.py machine_manager` talk through the channel layer."""
-    if not client_api_enabled():
+    if not bridge.is_enabled():
         return []
     if channel_layer_backend() in (None, IN_MEMORY_CHANNEL_LAYER):
         return [
@@ -33,7 +31,7 @@ def check_client_api_channel_layer(app_configs, **kwargs):
 @register(Tags.database, deploy=True)
 def check_native_api_machines(app_configs, databases=None, **kwargs):
     """Machines with an encryption key are only reachable through the machine manager."""
-    if not databases or client_api_enabled():
+    if not databases or bridge.is_enabled():
         return []
     from .models import Machine
 

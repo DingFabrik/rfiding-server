@@ -327,3 +327,31 @@ class MachineTimeApiTests(TestCase):
         response = self.post([0], start="18:00", end="08:00")
         self.assertEqual(response.status_code, 400)
         self.assertIn("end_time", response.json())
+
+
+class QueryParamTests(TestCase):
+    """Values from the URL must not crash the API."""
+
+    def setUp(self):
+        self.user = RFIDingUser.objects.create_superuser("admin@example.com", "pw")
+        self.client = APIClient()
+        authenticate(self.client, self.user)
+        self.person = Person.objects.create(name="p")
+        Token.objects.create(serial="aa", person=self.person, purpose="x")
+
+    def test_id_filters(self):
+        url = reverse("rest:v1:token-list")
+        self.assertEqual(self.client.get(url, {"person": self.person.pk}).data["count"], 1)
+        # Not an ID: nothing matches, instead of a 500 or every token.
+        response = self.client.get(url, {"person": "abc"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 0)
+
+    def test_statistics_days_is_limited(self):
+        machine = Machine.objects.create(name="m", mac_address="aa:bb:cc:dd:ee:ff")
+        url = reverse("rest:v1:machine-statistics", args=[machine.pk])
+        response = self.client.get(url, {"days": "100000000"})
+        self.assertEqual(response.status_code, 200)
+        # Falls back to the default timeframe.
+        self.assertEqual(len(response.data["access_by_day"]), 90)
+        self.assertEqual(self.client.get(url, {"days": "abc"}).status_code, 200)

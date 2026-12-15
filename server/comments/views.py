@@ -1,6 +1,6 @@
 from django.views.generic import CreateView
 from django.utils.translation import gettext_lazy as _
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.http import HttpResponseRedirect
 
 from .models import Comment
@@ -22,7 +22,7 @@ class CommentCreateView(TitleMixin, PartialMixin, PermissionRequiredMixin, Creat
 
     def get_content_object(self):
         if self.content_object is None:
-            self.content_object = self.content_model.objects.get(pk=self.kwargs["pk"])
+            self.content_object = get_object_or_404(self.content_model, pk=self.kwargs["pk"])
         return self.content_object
 
     def form_valid(self, form):

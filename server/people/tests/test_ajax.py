@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 
 from machines.models import Machine
 from people.models import Person, Qualification
@@ -106,3 +107,66 @@ class QualifyablePersonAutocompleteViewTests(TestCase):
         self.client.logout()
         response = self.client.get(self.url, {"term": "ualified"})
         self.assertEqual(response.status_code, 302)
+
+
+class InstructorAutocompleteViewTests(TestCase):
+    url = reverse_lazy("people:autocomplete-instructor")
+
+    def setUp(self):
+        self.client.force_login(
+            User.objects.create_superuser(email="admin@example.com", password="pass")
+        )
+        self.machine = Machine.objects.create(name="Laser")
+        self.other_machine = Machine.objects.create(name="Mill")
+        self.instructor = self.qualify("Ann Teacher", is_instructor=True)
+        self.qualified = self.qualify("Bob User")
+
+    def qualify(self, name, machine=None, **fields):
+        person = Person.objects.create(name=name, email=f"{name.split()[0]}@example.com")
+        Qualification.objects.create(
+            person=person, machine=machine or self.machine, **fields
+        )
+        return person
+
+    def names(self, term, *machines):
+        response = self.client.get(
+            self.url, {"term": term, "machine_ids": [m.pk for m in machines]}
+        )
+        self.assertEqual(response.status_code, 200)
+        return [person.name for person in response.context["people"]]
+
+    def test_suggests_only_instructors_when_one_matches(self):
+        self.assertEqual(self.names("example.com", self.machine), ["Ann Teacher"])
+        self.assertEqual(self.names("", self.machine), ["Ann Teacher"])
+
+    def test_falls_back_to_qualified_people(self):
+        self.assertEqual(self.names("bob", self.machine), ["Bob User"])
+
+    def test_ignores_people_who_cannot_instruct_on_the_machine(self):
+        self.qualify("Cleo Elsewhere", machine=self.other_machine)
+        self.qualify("Dan Expired", expired=timezone.now())
+        self.qualify("Eve Overdue", expires_at=timezone.now())
+        inactive = self.qualify("Finn Inactive")
+        Person.objects.filter(pk=inactive.pk).update(is_active=False)
+        Person.objects.create(name="Gus Unqualified", email="gus@example.com")
+        for term in ("Cleo", "Dan", "Eve", "Finn", "Gus"):
+            self.assertEqual(self.names(term, self.machine), [], term)
+
+    def test_no_machine_gives_no_suggestions(self):
+        self.assertEqual(self.names("Ann"), [])
+
+    def test_rows_tell_which_machines_the_role_is_missing_for(self):
+        Qualification.objects.create(person=self.instructor, machine=self.other_machine)
+        response = self.client.get(
+            self.url, {"term": "Ann", "machine_ids": self.machine.pk}
+        )
+        self.assertContains(response, f'data-instructor-machines="{self.machine.pk} "')
+        self.assertContains(
+            response, f'data-qualified-machines="{self.other_machine.pk} "'
+        )
+
+    def test_requires_qualify_permission(self):
+        self.client.force_login(
+            User.objects.create_user(email="user@example.com", password="pass")
+        )
+        self.assertEqual(self.client.get(self.url).status_code, 403)

@@ -1,0 +1,1 @@
+data-instructor-machines="{% for q in person.qualifications.all %}{% if q.is_instructor %}{{ q.machine_id }} {% endif %}{% endfor %}" data-qualified-machines="{% for q in person.qualifications.all %}{% if not q.is_instructor %}{{ q.machine_id }} {% endif %}{% endfor %}"

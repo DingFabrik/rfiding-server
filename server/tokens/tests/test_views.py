@@ -191,6 +191,15 @@ class PersonForTokenPopoverViewTests(TokenViewsTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["object"], self.person)
 
+    def test_missing_or_invalid_token_is_404(self):
+        for params in ({}, {"token_pk": "999"}, {"token_pk": "abc"}):
+            response = self.client.get(reverse("tokens:person-for-token-popover"), params)
+            self.assertEqual(response.status_code, 404)
+
+    def test_next_label_with_invalid_type_is_404(self):
+        response = self.client.get(reverse("tokens:next-label-id"), {"type": "abc"})
+        self.assertEqual(response.status_code, 404)
+
 
 class BlacklistTokenViewTests(TokenViewsTestCase):
     def test_blacklists_and_clears_unknown_token(self):
@@ -224,6 +233,13 @@ class BlacklistedTokenListViewTests(TokenViewsTestCase):
         response = self.client.get(reverse("tokens:blacklisted"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["tokens"]), 1)
+
+    def test_search_by_serial(self):
+        BlacklistedToken.objects.create(serial="abc1")
+        BlacklistedToken.objects.create(serial="def2")
+        response = self.client.get(reverse("tokens:blacklisted"), {"search": "abc"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([t.serial for t in response.context["tokens"]], ["abc1"])
 
 
 class BlacklistedTokenDeleteViewTests(TokenViewsTestCase):
@@ -328,3 +344,76 @@ class TokenPermissionTests(TestCase):
         )
         response = self.client.get(reverse("tokens:list"))
         self.assertEqual(response.status_code, 200)
+
+
+class TokenEdgeCaseTests(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_superuser("admin@example.com", "pw"))
+        self.person = Person.objects.create(name="Ada")
+        self.token = Token.objects.create(serial="ab", person=self.person)
+
+    def test_update_page(self):
+        self.assertTrue(self.client.get(reverse("tokens:update", args=[self.token.pk])).context["can_delete"])
+
+    def test_archive_by_delete_request(self):
+        self.assertRedirects(self.client.delete(reverse("tokens:delete", args=[self.token.pk])), reverse("tokens:list"))
+        self.token.refresh_from_db()
+        self.assertIsNotNone(self.token.archived)
+
+    def test_assign_from_url_serial(self):
+        machine = Machine.objects.create(name="m")
+        UnknownToken.objects.create(serial="deadbeef", machine=machine)
+        url = reverse("tokens:assign", args=["DEADBEEF"])
+        self.assertContains(self.client.get(url), 'value="DEADBEEF"')
+        token_type = TokenType.objects.create(name="Card")
+        response = self.client.post(
+            url, {"serial": "DEADBEEF", "person": self.person.pk, "is_active": "on", "type": token_type.pk}
+        )
+        self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+        self.assertTrue(Token.objects.filter(serial="deadbeef").exists())
+        self.assertFalse(UnknownToken.objects.exists())
+
+    def test_assign_page_escapes_the_serial(self):
+        response = self.client.get(reverse("tokens:assign", args=['"><img src=x onerror=alert(1)>']))
+        self.assertNotContains(response, "<img src=x onerror=alert(1)>")
+
+    def test_label_padding_is_limited(self):
+        url = reverse("tokens:types:create")
+        for padding in ("-1", "21", "x"):
+            response = self.client.post(url, {"name": "Card", "label_prefix": "C", "label_id_padding": padding})
+            self.assertEqual(response.status_code, 200, padding)
+        self.assertFalse(TokenType.objects.exists())
+
+    def test_label_formatting(self):
+        token_type = TokenType(name="Card", label_prefix="C-", label_id_padding=3)
+        self.assertIsNone(token_type.format_label_id(None))
+        self.assertIsNone(token_type.format_label_id(0))
+        self.assertEqual(token_type.format_label_id(7), "C-007")
+        self.assertEqual(token_type.format_label_id(12345), "C-12345")
+
+    def test_str(self):
+        machine = Machine.objects.create(name="m")
+        self.assertEqual(str(UnknownToken(serial="ff", machine=machine)), "ff")
+        self.assertEqual(str(BlacklistedToken(serial="ee")), "ee")
+
+    def test_unknown_token_changes_are_only_pushed_when_new(self):
+        from unittest.mock import AsyncMock, patch
+
+        machine = Machine.objects.create(name="m")
+        with patch("tokens.models.channel_layer", group_send=AsyncMock()) as layer:
+            unknown = UnknownToken.objects.create(serial="ff", machine=machine)
+            unknown.save()
+        self.assertEqual(layer.group_send.call_count, 1)
+
+
+class UnknownTokenPageRobustnessTests(TokenViewsTestCase):
+    def test_page_survives_odd_serials_sent_to_the_machine_api(self):
+        for token in ("a/b", "", "<b>x</b>", "a?b", "deadbeef"):
+            self.client.get(
+                reverse("api:v2:machine_check"),
+                {"mac_address": "aabbccddeeff", "tokenUid": token},
+            )
+        response = self.client.get(reverse("tokens:unknown"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "deadbeef")
+        self.assertNotContains(response, "<b>x</b>")

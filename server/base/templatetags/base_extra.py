@@ -18,13 +18,6 @@ def app_icon(app_name):
 
 
 @register.simple_tag
-def get_verbose_name(object):
-    if hasattr(object, "_meta"):
-        return object._meta.verbose_name
-    return object
-
-
-@register.simple_tag
 def get_verbose_name_plural(object):
     if hasattr(object, "_meta"):
         return object._meta.verbose_name_plural.capitalize()
@@ -52,11 +45,6 @@ def verbose_name_adaptive(object, count):
         else:
             return object._meta.verbose_name_plural
     return object.__class__.__name__
-
-@register.filter
-def get_item(dictionary, key):
-    return dictionary.get(key)
-
 
 @register.filter("range")
 def make_range(start, end):
@@ -93,10 +81,7 @@ def build_url_params(params, **kwargs):
 
 @register.filter(name="translate")
 def translate(text):
-    try:
-        return _(text)
-    except Exception:
-        return text
+    return _(text)
 
 @register.simple_tag(name="user_date", takes_context=True)
 def user_date(context, date, format="DATE_FORMAT"):

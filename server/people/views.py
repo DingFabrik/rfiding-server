@@ -3,8 +3,8 @@ from typing import Any
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
+from django.db.models import F
 from django.db.models.base import Model as Model
-from django.db.models.query import QuerySet
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import (
@@ -22,7 +22,7 @@ from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
 from access_log.views import SubjectStatisticsView
-from base.utils import get_int_list
+from base.utils import get_int, get_int_list
 from base.views import BaseToggleActiveView, BaseListView, PartialMixin, TitleMixin
 from comments.views import CommentCreateView
 from comments.forms import CommentForm
@@ -46,7 +46,7 @@ from .self_service import (
     self_service_enabled,
     send_login_code,
 )
-from .services import bulk_qualify
+from .services import bulk_qualify, instructing_qualifications
 from .filters import PersonFilterSet
 
 logger = logging.getLogger(__name__)
@@ -95,7 +95,12 @@ class PersonDetailView(TitleMixin, PermissionRequiredMixin, DetailView):
         context["can_delete"] = self.request.user.has_perm("people.delete_person")
         context["comment_form"] = CommentForm()
         context["comments"] = comments_for(self.object)
-        context["tokens"] = list(self.object.token_set.select_related("type"))
+        # Archived tokens last, the most recently archived of them first.
+        context["tokens"] = list(
+            self.object.token_set.select_related("type").order_by(
+                F("archived").desc(nulls_first=True), "serial"
+            )
+        )
         qualifications = (
             self.object.qualifications.select_related("machine")
             .select_related("instructed_by")
@@ -316,15 +321,17 @@ class QualifyPersonView(TitleMixin, PartialMixin, PermissionRequiredMixin, FormV
         if not machines:
             form.add_error(None, _("Select at least one machine."))
             return self.form_invalid(form)
-        # With a single machine the form only offers that machine's instructors.
+        # The form only offers people who are qualified for one of the machines.
         instructed_by = form.cleaned_data.get("instructed_by")
         if (
             instructed_by is not None
-            and len(machines) == 1
-            and not machines[0].instructors.filter(person=instructed_by).exists()
+            and not instructing_qualifications()
+            .filter(person=instructed_by, machine__in=machines)
+            .exists()
         ):
             form.add_error(
-                "instructed_by", _("This person is not an instructor for this machine.")
+                "instructed_by",
+                _("This person is not qualified for any of the selected machines."),
             )
             return self.form_invalid(form)
         bulk_qualify(person=self.get_object(), machines=machines, **form.cleaned_data)
@@ -344,15 +351,8 @@ class RevokeQualificationPersonView(
     partial_base_template = "partial_base_modal.html"
     template_name = "revoke_qualification_confirm.html"
 
-    person = None
-
-    def get_person(self):
-        if self.person is None:
-            self.person = get_object_or_404(Person, pk=self.kwargs["pk"])
-        return self.person
-
     def get_title(self):
-        return _(f"Revoke Qualification for {self.get_person().name}")
+        return _(f"Revoke Qualification for {self.object.person.name}")
 
     def get_object(self, queryset=None):
         return get_object_or_404(
@@ -443,12 +443,9 @@ class PersonPopoverView(PermissionRequiredMixin, TemplateView):
     template_name = "person_popover.html"
     model = Person
 
-    def get_queryset(self) -> QuerySet[Any]:
-        return Person.objects.filter(pk=self.request.GET["person_pk"])
-
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        context["object"] = self.get_queryset().get()
+        context["object"] = get_object_or_404(Person, pk=get_int(self.request.GET, "person_pk"))
         return context
     
 class PersonCommentCreateView(CommentCreateView):

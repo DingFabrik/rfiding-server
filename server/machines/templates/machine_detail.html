@@ -153,7 +153,7 @@
           </div>
         </div>
         {% if perms.machines.comment_machine %}
-          <button role="tab" class="tab" id="comments-tab" data-tabs-target="#comments-tab-pane" aria-selected="false"><i data-lucide="message-square" class="w-4 h-4 mr-1"></i>{% trans 'Comments' %}</button>
+          <button role="tab" class="tab" id="comments-tab" data-tabs-target="#comments-tab-pane" aria-selected="false"><i data-lucide="message-square" class="w-4 h-4 mr-1"></i>{% trans 'Comments' %}<span id="comments-count" class="ml-1">({{ comments|length }})</span></button>
           <div class="tab-content bg-base-100 border-neutral/10 p-6" role="tabpanel" id="comments-tab-pane" aria-labelledby="comments-tab">
             {% include 'comment_display.html' with comment_url='machines:add-comment' %}
           </div>
@@ -185,6 +185,9 @@
                     {% trans 'State' %}
                   </th>
                   <th>
+                    {% trans 'Door' %}
+                  </th>
+                  <th>
                     {% trans 'Needs Qualification' %}
                   </th>
                   <th>
@@ -202,6 +205,7 @@
                       <a class="link-hover link-primary" href="{% url 'machines:detail' child.pk %}">{{ child.name }}</a>
                     </td>
                     <td class="font-mono">{{ child.compartment_id|default:'--' }}</td>
+                    <td>{% include 'snippets/machine_state_label.html' with object=child %}</td>
                     <td><span id="compartment_state_{{ child.compartment_id }}" class="text-base-content/60">--</span></td>
                     <td>
                       {% if child.needs_qualification %}
@@ -220,7 +224,7 @@
                   </tr>
                 {% empty %}
                   <tr>
-                    <td colspan="6" class="text-base-content/60 text-sm">
+                    <td colspan="7" class="text-base-content/60 text-sm">
                       {% trans 'No compartments yet.' %}
                     </td>
                   </tr>

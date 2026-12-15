@@ -44,6 +44,20 @@ class MachineRegisterViewTests(APITestCase):
         )
         self.assertEqual(MachineRegistrationRequest.objects.count(), 1)
 
+    def test_invalid_mac_address_is_rejected(self):
+        for mac_address in ("not-a-mac", "aabbccddeeff" * 10, "aa:bb:cc:dd:ee"):
+            response = self.client.post(
+                self.url, {"mac_address": mac_address, "hostname": "test"}, format="json"
+            )
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, mac_address)
+        self.assertFalse(MachineRegistrationRequest.objects.exists())
+
+    def test_long_hostname_is_cut(self):
+        self.client.post(
+            self.url, {"mac_address": "aabbccddeeff", "hostname": "h" * 500}, format="json"
+        )
+        self.assertEqual(len(MachineRegistrationRequest.objects.get().hostname), 100)
+
     def test_existing_machine_reports_registered(self):
         Machine.objects.create(
             mac_address="aa:bb:cc:dd:ee:ff", hostname="test", name="test"

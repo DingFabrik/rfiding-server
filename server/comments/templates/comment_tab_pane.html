@@ -1,3 +1,4 @@
 {% load i18n %}<div class="tab-content bg-base-100 border-neutral/10 p-6" role="tabpanel" id="comments-tab-pane" aria-labelledby="comments-tab">
   {% include 'comment_display.html' %}
 </div>
+<span id="comments-count" class="ml-1" hx-swap-oob="true">({{ comments|length }})</span>

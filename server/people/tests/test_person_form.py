@@ -26,3 +26,22 @@ class PersonFormAutocompleteTests(TestCase):
         for name in ("name", "email"):
             tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', content).group(0)
             self.assertIn('autocomplete="off"', tag)
+
+
+class PersonFieldsTests(TestCase):
+    def test_fields_follow_enabled_channels(self):
+        from unittest.mock import patch
+
+        from people import forms
+
+        with patch.object(forms, "PERSON_ENABLE_EMAIL", False), patch.object(forms, "PERSON_ENABLE_SLACK_EMAIL", False):
+            fields = forms.make_person_fields()
+        self.assertNotIn("email", fields)
+        self.assertNotIn("slack_email", fields)
+
+    def test_autocomplete_off_skips_missing_fields(self):
+        class NameOnlyForm(PersonForm):
+            class Meta(PersonForm.Meta):
+                fields = ["name"]
+
+        self.assertEqual(NameOnlyForm().fields["name"].widget.attrs["autocomplete"], "off")

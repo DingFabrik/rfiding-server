@@ -392,3 +392,44 @@ class V2CheckMachineTests(APITestCase):
         response = self.client.get(V2CheckMachineTests.url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(response.data["access"], 0)
+
+    def test_maintenance_denied_without_qualification_requirement(self):
+        data = {"mac_address": "aabbccddeeff", "tokenUid": "456"}
+        Machine.objects.create(
+            mac_address="aa:bb:cc:dd:ee:ff",
+            hostname="test",
+            name="test",
+            needs_qualification=False,
+            state=Machine.MachineStatus.MAINTENANCE,
+        )
+        person = Person.objects.create(name="test", email="test@example.com")
+        Token.objects.create(serial="456", person=person)
+        response = self.client.get(V2CheckMachineTests.url, data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data["error"], "Machine in maintenance")
+
+        person.is_system_maintainer = True
+        person.save()
+        response = self.client.get(V2CheckMachineTests.url, data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    @freeze_time("2024-04-16 09:00")
+    def test_overlapping_times_use_latest_end(self):
+        data = {"mac_address": "aabbccddeeff", "tokenUid": "456"}
+        machine = Machine.objects.create(
+            mac_address="aa:bb:cc:dd:ee:ff",
+            hostname="test",
+            name="test",
+            needs_qualification=False,
+        )
+        MachineTime.objects.create(
+            machine=machine, weekdays="1", start_time="06:00", end_time="10:00"
+        )
+        MachineTime.objects.create(
+            machine=machine, weekdays="1", start_time="08:00", end_time="22:00"
+        )
+        person = Person.objects.create(name="test", email="test@example.com")
+        Token.objects.create(serial="456", person=person)
+        response = self.client.get(V2CheckMachineTests.url, data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["end_time"], "22:00:00")

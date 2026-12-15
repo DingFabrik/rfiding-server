@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from people.models import Person
 from tokens.models import Token, TokenType
@@ -31,3 +32,10 @@ class PersonDetailTokensTests(TestCase):
         response = self.get_detail()
         self.assertContains(response, "Spare card")
         self.assertNotContains(response, "Token #")
+
+    def test_archived_tokens_are_last(self):
+        now = timezone.now()
+        for serial, archived in (("aa", now), ("bb", None), ("cc", None)):
+            Token.objects.create(serial=serial, person=self.person, archived=archived)
+        tokens = self.get_detail().context["tokens"]
+        self.assertEqual([token.serial for token in tokens], ["bb", "cc", "aa"])

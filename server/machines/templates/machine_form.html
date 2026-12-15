@@ -301,6 +301,8 @@
     const typeSelect = form.querySelector("#id_type");
     const typeHelpText = form.querySelector("#id_type_helptext");
     const needsQualificationInput = form.querySelector("#id_needs_qualification");
+    const logEnabledLabel = form.querySelector('label[for="id_log_enabled"]').lastChild;
+    const defaultLogEnabledLabel = logEnabledLabel.textContent;
     const typeHelpTexts = {
       primary: "{% trans 'Primary machines are machines with access control that are directly used by people' %}",
       secondary: "{% trans 'Secondary machines do not have access control and can be linked with primary machines. For example for dust extraction' %}",
@@ -320,6 +322,7 @@
       const type = typeSelect.value;
       const isCompartment = type === "compartment";
       const isLockGroup = type === "lock_group";
+      const isLock = isLockGroup || isCompartment || type === "lock";
       if (typeHelpText && typeHelpTexts[type]) {
         typeHelpText.textContent = typeHelpTexts[type];
       }
@@ -329,13 +332,16 @@
       toggle("#div_id_state", !isLockGroup);
       toggle("#div_id_needs_qualification", !isLockGroup);
       toggle("#div_id_permission_level", !isLockGroup && !needsQualificationInput.checked);
+      toggle("#div_id_log_disabled", !isLock);
+      logEnabledLabel.textContent = isLock ? "{% trans 'Log unlocks' %}" : defaultLogEnabledLabel;
 
-      // Compartments are driven by their locker's device, and lockers have no access control of their own.
+      // Compartments are driven by their locker's device, lockers have no access control
+      // of their own, and locks only open briefly instead of running a session.
       const hiddenSections = {
         device: isCompartment,
         access: isLockGroup,
         schedule: isLockGroup,
-        session: isLockGroup,
+        session: isLock,
       };
       Object.entries(hiddenSections).forEach(([section, hidden]) => {
         const tab = tabFor(section);

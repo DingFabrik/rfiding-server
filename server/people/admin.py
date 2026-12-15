@@ -32,11 +32,26 @@ class PersonAdmin(admin.ModelAdmin):
 
 @admin.action(description=_("Mark selected qualifications as expired"))
 def mark_expired(modeladmin, request, queryset):
-    queryset.update(expired=timezone.now(), expires_at=timezone.now())
+    now = timezone.now()
+    # save(), not update(): the audit log only records saves.
+    for qualification in queryset:
+        qualification.expired = now
+        qualification.expires_at = now
+        qualification.save(update_fields=["expired", "expires_at", "updated"])
     
 @admin.action(description=_("Mark selected qualifications as unexpired"))
 def mark_unexpired(modeladmin, request, queryset):
-    queryset.update(expired=None, expires_at=None)
+    now = timezone.now()
+    for qualification in queryset.select_related("machine"):
+        # A fresh period from today: from the old dates, the next
+        # expire_qualifications run would expire it again.
+        qualification.expired = None
+        qualification.last_used = now
+        qualification.expires_at = qualification.compute_expires_at()
+        qualification.notified_at = None
+        qualification.save(
+            update_fields=["expired", "last_used", "expires_at", "notified_at", "updated"]
+        )
 
 class ExpiredListFilter(admin.SimpleListFilter):
     title = _("Qualification Expired")

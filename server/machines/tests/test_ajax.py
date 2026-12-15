@@ -103,7 +103,7 @@ class QualifyableMachineAutocompleteViewTests(TestCase):
             needs_qualification=True,
         )
         response = self.client.get(
-            self.url, {"term": "Laser", "machine_ids": ["", "abc"]}
+            self.url, {"term": "Laser", "machine_ids": ["", "abc", "²", "9" * 25]}
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.result_ids(response), [machine.pk])
@@ -121,28 +121,3 @@ class QualifyableMachineAutocompleteViewTests(TestCase):
         self.assertRegex(
             response.content.decode().strip(), r"^<div[^>]*>\s*<button[\s\S]*</div>$"
         )
-
-class MachineInstructorOptionsViewTests(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_superuser(
-            email="admin@example.com", password="pass"
-        )
-        self.client.force_login(self.user)
-        self.machine = Machine.objects.create(
-            mac_address="aa:bb:cc:dd:ee:ff", hostname="laser1", name="Laser Cutter"
-        )
-        self.instructor = Person.objects.create(name="Bob", email="bob@example.com")
-        Qualification.objects.create(
-            person=self.instructor, machine=self.machine, is_instructor=True
-        )
-        self.url = reverse("machines:instructor-options", kwargs={"pk": self.machine.pk})
-
-    def test_requires_permission(self):
-        self.client.logout()
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 302)
-
-    def test_lists_only_instructors_for_that_machine(self):
-        response = self.client.get(self.url)
-        self.assertContains(response, "Bob")
-        self.assertContains(response, '<option value="">')

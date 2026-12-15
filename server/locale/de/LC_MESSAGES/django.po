@@ -1813,10 +1813,10 @@ msgstr "Raumstatus"
 msgid "Space States"
 msgstr "Maschinenstatus ansehen"
 
-#: space/reporters.py:52
+#: space/reporters.py:19
 #, python-brace-format
-msgid "{} {} is now {}"
-msgstr "{} {} ist nun {}"
+msgid "{} is now {}"
+msgstr "{} ist nun {}"
 
 #: space/reporters.py:54 space/views.py:20
 msgid "open"
@@ -2541,6 +2541,39 @@ msgstr "Benutzer*in erstellen"
 #: users/views.py:219
 msgid "Create Group"
 msgstr "Gruppe erstellen"
+
+msgid "Log unlocks"
+msgstr "Entsperrungen aufzeichnen"
+
+msgid "Door"
+msgstr "Tür"
+
+msgid "Are Instructors"
+msgstr "Sind Einweisende"
+
+msgid "Are Maintainers"
+msgstr "Warten Maschine"
+
+msgid "Select a machine first"
+msgstr "Zuerst eine Maschine auswählen"
+
+msgid "Choose a person from the list."
+msgstr "Wähle eine Person aus der Liste."
+
+msgid "Give this person the instructor role"
+msgstr "Dieser Person die Einweisenden-Rolle geben"
+
+msgid "Applies to the person selected as instructor, not to the new qualification."
+msgstr "Gilt für die als einweisend ausgewählte Person, nicht für die neue Qualifikation."
+
+msgid "This person is not qualified for any of the selected machines."
+msgstr "Diese Person ist für keine der ausgewählten Maschinen qualifiziert."
+
+msgid "A person with this e-mail address already exists."
+msgstr "Es gibt bereits eine Person mit dieser E-Mail-Adresse."
+
+msgid "A machine can't be its own parent."
+msgstr "Eine Maschine kann nicht ihre eigene übergeordnete Maschine sein."
 
 #~ msgid "Go to person"
 #~ msgstr "Zu Person gehen"

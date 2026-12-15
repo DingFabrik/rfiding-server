@@ -1,6 +1,5 @@
 from typing import Any
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.db.models.query import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.views.generic import (
     ListView,
@@ -17,6 +16,7 @@ from django.db.models import Count, Max
 from django.utils.translation import gettext_lazy as _
 
 from access_log.models import AccessLog
+from base.utils import get_int
 from base.views import BaseToggleActiveView, BaseListView
 from .models import Token, TokenType, UnknownToken, BlacklistedToken
 from .forms import TokenForm
@@ -191,12 +191,12 @@ class PersonForTokenPopoverView(PermissionRequiredMixin, TemplateView):
     template_name = "person_popover.html"
     model = Person
 
-    def get_queryset(self) -> QuerySet[Any]:
-        return Person.objects.filter(token__pk=self.request.GET["token_pk"])
-
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        context["object"] = self.get_queryset().get()
+        # Via the token: a missing ID would otherwise match people without tokens.
+        context["object"] = get_object_or_404(
+            Token.objects.select_related("person"), pk=get_int(self.request.GET, "token_pk")
+        ).person
         return context
 
 
@@ -218,6 +218,7 @@ class BlacklistedTokenListView(BaseListView):
     permission_required = "tokens.view_blacklistedtoken"
 
     model = BlacklistedToken
+    search_field = "serial"
     template_name = "blacklisted_token_list.html"
     context_object_name = "tokens"
 
@@ -241,7 +242,7 @@ class NextFreeTokenLabelView(PermissionRequiredMixin, View):
 
         label_format_func = default_label_format_func
         if "type" in request.GET and len(request.GET["type"]) > 0:
-            token_type = get_object_or_404(TokenType, pk=request.GET["type"])
+            token_type = get_object_or_404(TokenType, pk=get_int(request.GET, "type"))
             label_format_func = token_type.format_label_id
             tokens = tokens.filter(type=token_type)
         else:

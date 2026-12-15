@@ -3,6 +3,19 @@ from rest_framework import viewsets
 from rest_framework.throttling import UserRateThrottle
 
 from api.permissions import check_perm
+from base.utils import get_int
+
+
+def filter_by_id_params(queryset, params, **lookups):
+    """Narrows `queryset` by the optional ID query parameters in `lookups` ({param: lookup}).
+
+    A value that isn't an ID matches nothing, instead of raising a ValueError (500).
+    """
+    for param, lookup in lookups.items():
+        if param in params:
+            pk = get_int(params, param)
+            queryset = queryset.none() if pk is None else queryset.filter(**{lookup: pk})
+    return queryset
 
 
 class OAuth2OnlyMixin:

@@ -1,5 +1,5 @@
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
-from datetime import timedelta
 
 from .models import Machine, MachineTime, MachineRegistrationRequest, MachineControlKey
 from .client_modules import (
@@ -17,6 +17,11 @@ class MachineSerializer(serializers.ModelSerializer):
             "encryption_key": {"write_only": True},
             "api_key": {"write_only": True},
         }
+
+    def validate_parent(self, value):
+        if value is not None and self.instance is not None and value.pk == self.instance.pk:
+            raise serializers.ValidationError(_("A machine can't be its own parent."))
+        return value
 
 
 class MachineTimeSerializer(serializers.ModelSerializer):
@@ -52,11 +57,10 @@ class MachineControlKeySerializer(serializers.ModelSerializer):
 
 
 class DurationMillisecondsField(serializers.Field):
+    """Output only: the config is sent to machines, never read from them."""
+
     def to_representation(self, value):
         return value.seconds * 1000
-
-    def to_internal_value(self, data):
-        return timedelta(milliseconds=data)
 
 
 class CompartmentConfigSerializer(serializers.Serializer):

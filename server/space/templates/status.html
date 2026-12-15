@@ -23,7 +23,9 @@
             {% if warning %}
             <h2>{{ warning }}</h2>
             {% endif %}
+            {% if space_contact %}
             <p>{% trans "Contact" %}: {{ space_contact }}</p>
+            {% endif %}
             {% with time=state.updated|naturaltime %}
             <p>{% blocktrans %}This state was set {{ time }}{% endblocktrans %} (<em>{{ state.updated }}</em>).</p>
             {% endwith %}

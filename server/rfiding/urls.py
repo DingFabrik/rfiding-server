@@ -89,7 +89,6 @@ urlpatterns = [
     path("space/", include("space.urls", namespace="space")),
     path("tokens/", include("tokens.urls", namespace="tokens")),
     path("users/", include("users.urls", namespace="users")),
-    path("firmware/", include("firmware.urls", namespace="firmware")),
     path("api/", include((api_urls, "api"), namespace="api")),
     path("api/rest/", include("api.urls", namespace="rest")),
     path("statistics/", StatisticsView.as_view(), name="statistics"),
@@ -104,10 +103,10 @@ urlpatterns = [
 
 ]
 
-if "silk" in settings.INSTALLED_APPS:
+if "silk" in settings.INSTALLED_APPS:  # pragma: no branch
     urlpatterns.append(path("silk/", include("silk.urls", namespace="silk")))
 
-if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
+if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:  # pragma: no cover
     from debug_toolbar.toolbar import debug_toolbar_urls
 
     urlpatterns += debug_toolbar_urls()

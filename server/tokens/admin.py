@@ -7,7 +7,7 @@ from base.admin import mark_active, mark_inactive
 @admin.register(Token)
 class TokenAdmin(admin.ModelAdmin):
     list_display = ["serial", "is_active", "type", "created"]
-    search_fields = ["serial", "type"]
+    search_fields = ["serial", "type__name"]
     list_filter = ["is_active", "type"]
 
     actions = [mark_active, mark_inactive]

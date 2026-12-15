@@ -137,3 +137,26 @@ class ExpiryTasksScheduledCheckTests(TestCase):
         app.loader.import_default_modules()
         self.assertIn(checks.EXPIRE_TASK, app.tasks)
         self.assertIn(checks.NOTIFY_TASK, app.tasks)
+
+
+class CheckEdgeCaseTests(TestCase):
+    def test_templates_unchecked_without_channels(self):
+        from unittest.mock import patch
+
+        from people import checks
+
+        with patch.object(checks, "email_enabled", return_value=False), patch.object(
+            checks, "slack_enabled", return_value=False
+        ):
+            self.assertEqual(checks.check_notification_templates(None), [])
+
+    def test_expiry_check_before_migrating(self):
+        from unittest.mock import patch
+
+        from django.db import DatabaseError
+
+        from machines.models import Machine
+        from people import checks
+
+        with patch.object(Machine.objects, "filter", side_effect=DatabaseError):
+            self.assertEqual(checks.check_expiry_tasks_scheduled(None, databases=["default"]), [])

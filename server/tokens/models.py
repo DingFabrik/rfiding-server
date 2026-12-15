@@ -1,3 +1,4 @@
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -27,7 +28,12 @@ logger = logging.getLogger(__name__)
 class TokenType(TimestampedModel):
     name = models.CharField(max_length=100, verbose_name=_("Name"))
     label_prefix = models.CharField(max_length=10, blank=True, verbose_name=_("Label Prefix"))
-    label_id_padding = models.IntegerField(default=0, verbose_name=_("Label ID Padding"))
+    # A negative padding makes formatting the label fail.
+    label_id_padding = models.IntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(20)],
+        verbose_name=_("Label ID Padding"),
+    )
     description = models.TextField(null=True, blank=True, verbose_name=_("Description"))
     is_active = models.BooleanField(default=True, verbose_name=_("Is Active"))
 
@@ -126,6 +132,12 @@ class UnknownToken(TimestampedModel):
         verbose_name = _("Unknown Token")
         verbose_name_plural = _("Unknown Tokens")
         ordering = ["-created"]
+        constraints = [
+            # Lets get_or_create survive two checks of the same tag at once.
+            models.UniqueConstraint(
+                fields=["serial", "machine"], name="unique_unknown_token_per_machine"
+            ),
+        ]
 
 
 class BlacklistedToken(TimestampedModel):

@@ -4,7 +4,7 @@ from access_log.models import AccessLog
 from access_log.filters import AccessLogApiFilterSet
 from access_log.serializers import AccessLogSerializer
 
-from .base import OAuth2OnlyMixin
+from .base import OAuth2OnlyMixin, filter_by_id_params
 
 
 class AccessLogViewSet(OAuth2OnlyMixin, viewsets.ReadOnlyModelViewSet):
@@ -14,14 +14,10 @@ class AccessLogViewSet(OAuth2OnlyMixin, viewsets.ReadOnlyModelViewSet):
     ordering_fields = ["timestamp"]
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        token = self.request.query_params.get("token")
-        person = self.request.query_params.get("person")
-        machine = self.request.query_params.get("machine")
-        if token is not None:
-            queryset = queryset.filter(token__pk=token)
-        if person is not None:
-            queryset = queryset.filter(token__person__pk=person)
-        if machine is not None:
-            queryset = queryset.filter(machine__pk=machine)
-        return queryset
+        return filter_by_id_params(
+            super().get_queryset(),
+            self.request.query_params,
+            token="token__pk",
+            person="token__person__pk",
+            machine="machine__pk",
+        )

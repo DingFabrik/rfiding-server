@@ -3,6 +3,7 @@ from django.test import TestCase
 from freezegun import freeze_time
 from machines.models import Machine
 from people.models import Person, Qualification
+from people.self_service import build_qualification_rows
 
 
 class QualificationExpiryTests(TestCase):
@@ -57,3 +58,16 @@ class QualificationExpiryTests(TestCase):
         qualification = Qualification.objects.create(machine=self.machine, person=self.person)
         qualification.mark_used()
         self.assertIsNone(qualification.expires_at)
+
+    def test_past_expiry_counts_as_expired_before_the_job_runs(self):
+        self.machine.qualification_expiry_unused_days = 30
+        self.machine.save()
+        with freeze_time("2026-01-01 12:00:00"):
+            qualification = Qualification.objects.create(machine=self.machine, person=self.person)
+        with freeze_time("2026-02-15 12:00:00"):
+            # The nightly expire_qualifications hasn't set `expired` yet.
+            self.assertIsNone(qualification.expired)
+            self.assertTrue(qualification.is_expired())
+            self.assertFalse(qualification.expires_soon)
+            [row] = build_qualification_rows(self.person)
+            self.assertEqual(row.status, "expired")

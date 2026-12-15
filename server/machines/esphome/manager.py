@@ -21,6 +21,8 @@ from .connection import CommandError, DeviceConnection, MachineSettings
 
 logger = logging.getLogger(__name__)
 
+RECEIVE_RETRY_DELAY = 1
+
 
 class RequestFailed(Exception):
     pass
@@ -156,7 +158,13 @@ class DeviceManager:
 
     async def _receive_loop(self):
         while True:
-            message = await self.layer.receive(self.channel)
+            try:
+                message = await self.layer.receive(self.channel)
+            except Exception:
+                # Redis may be briefly gone: keep the machine connections and retry.
+                logger.exception("Could not receive from the channel layer")
+                await asyncio.sleep(RECEIVE_RETRY_DELAY)
+                continue
             self._spawn(self.dispatch(message))
 
     async def dispatch(self, message):
@@ -257,10 +265,14 @@ class DeviceManager:
             status = connection.status()
         else:
             status = dict(DISCONNECTED_STATUS)
-        await self.layer.group_send(
-            protocol.machine_group(connection.pk),
-            {"type": "machine.state", "status": status},
-        )
+        try:
+            await self.layer.group_send(
+                protocol.machine_group(connection.pk),
+                {"type": "machine.state", "status": status},
+            )
+        except Exception:
+            # Only the website's live view misses this; syncing and reconnecting go on.
+            logger.exception("Could not publish the status of %s", connection)
 
     def _spawn(self, coro):
         task = asyncio.create_task(coro)

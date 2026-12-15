@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -14,7 +15,8 @@ from tokens.serializers import (
 )
 
 from api.permissions import check_perm
-from .base import BaseModelViewSet, OAuth2OnlyMixin
+from base.utils import get_int
+from .base import BaseModelViewSet, OAuth2OnlyMixin, filter_by_id_params
 
 
 class TokenViewSet(BaseModelViewSet):
@@ -25,11 +27,7 @@ class TokenViewSet(BaseModelViewSet):
     ordering_fields = ["serial", "purpose", "updated", "created"]
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        person = self.request.query_params.get("person")
-        if person is not None:
-            queryset = queryset.filter(person=person)
-        return queryset
+        return filter_by_id_params(super().get_queryset(), self.request.query_params, person="person")
 
     @action(detail=True, methods=["post"])
     def toggle_active(self, request, pk=None):
@@ -56,10 +54,9 @@ class TokenViewSet(BaseModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="next-label")
     def next_label(self, request):
-        token_type_id = request.query_params.get("type")
         tokens = Token.objects.filter(label_id__isnull=False)
-        if token_type_id:
-            token_type = TokenType.objects.get(pk=token_type_id)
+        if request.query_params.get("type"):
+            token_type = get_object_or_404(TokenType, pk=get_int(request.query_params, "type"))
             tokens = tokens.filter(type=token_type)
             label_format = token_type.format_label_id
         else:

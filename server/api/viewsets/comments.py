@@ -10,6 +10,7 @@ from comments.serializers import CommentSerializer
 from comments.services import comment_permission_for, create_comment
 
 from api.permissions import check_perm
+from base.utils import get_int
 from .base import OAuth2OnlyMixin
 
 
@@ -28,10 +29,10 @@ class CommentViewSet(
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        content_type_id = self.request.query_params.get("content_type")
-        object_id = self.request.query_params.get("object_id")
-        if not content_type_id or not object_id:
-            raise ValidationError("content_type and object_id query params are required.")
+        content_type_id = get_int(self.request.query_params, "content_type")
+        object_id = get_int(self.request.query_params, "object_id")
+        if content_type_id is None or object_id is None:
+            raise ValidationError("content_type and object_id query params are required IDs.")
         content_type = get_object_or_404(ContentType, pk=content_type_id)
         check_perm(
             self.request,

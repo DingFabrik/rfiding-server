@@ -52,7 +52,25 @@
     </div>
     {% endif %}
 
-    {{ form.instructed_by|as_crispy_field }}
+    {% with instructor=form.selected_instructor %}
+    <div class="mb-3" id="instructor-field">
+        <label class="label" for="id_instructor_search">{{ form.instructed_by.label }}</label>
+        <input type="hidden" name="instructed_by" id="id_instructed_by" value="{{ instructor.pk|default:'' }}"{% if instructor %} {% include 'instructor_machines_attrs.html' with person=instructor %}{% endif %}>
+        <input type="search" id="id_instructor_search" name="term" class="input w-full" autocomplete="off"
+               placeholder="{% trans 'Search by name or email' %}" value="{{ instructor.name|default:'' }}"
+               hx-get="{% url 'people:autocomplete-instructor' %}"
+               hx-trigger="focus, input changed delay:300ms"
+               hx-target="#instructor-results"
+               {% if machine %}hx-vals='{"machine_ids": "{{ machine.pk }}"}'{% else %}hx-include="[name='machine_ids']"{% endif %}>
+        <div id="instructor-results" class="mt-2 max-h-64 overflow-y-auto"></div>
+        {% for error in form.instructed_by.errors %}
+        <p class="text-error text-sm" role="alert">{{ error }}</p>
+        {% endfor %}
+        {% if not form.promote_instructor.field.disabled %}
+        <div id="promote-instructor" hidden>{{ form.promote_instructor|as_crispy_field }}</div>
+        {% endif %}
+    </div>
+    {% endwith %}
     {{ form.permission_level|as_crispy_field }}
     {{ form.is_instructor|as_crispy_field }}
     {{ form.is_maintainer|as_crispy_field }}
@@ -100,61 +118,103 @@
         return chip;
     }
 
-    {% if person %}
-    var instructedBySelect = document.getElementById("id_instructed_by");
-    var defaultInstructedByOptions = instructedBySelect ? instructedBySelect.innerHTML : "";
-    var instructorOptionsUrlBase = "{% url 'machines:instructor-options' 1 %}".replace(/\/1$/, "/");
-    var instructorRequest = 0;
+    var instructorField = document.getElementById("instructor-field");
+    var instructedBy = document.getElementById("id_instructed_by");
+    var instructorSearch = document.getElementById("id_instructor_search");
+    var instructorResults = document.getElementById("instructor-results");
+    var promoteInstructor = document.getElementById("promote-instructor");
+    var instructorPlaceholder = instructorSearch.placeholder;
 
-    function setInstructedByOptions(html, previousValue) {
-        instructedBySelect.innerHTML = html;
-        // Keep the current choice if it is still offered, else fall back to "---------".
-        instructedBySelect.value = previousValue;
-        if (instructedBySelect.selectedIndex === -1) {
-            instructedBySelect.selectedIndex = 0;
-        }
+    function selectedIds() {
+        return Array.from(container.querySelectorAll("input[name='" + idName + "']"), function (input) {
+            return input.value;
+        });
     }
+
+    function selectedMachineIds() {
+        return {% if machine %}["{{ machine.pk }}"]{% else %}selectedIds(){% endif %};
+    }
+
+    function setInstructor(id, label, instructorMachines, qualifiedMachines) {
+        instructedBy.value = id;
+        instructedBy.dataset.instructorMachines = instructorMachines;
+        instructedBy.dataset.qualifiedMachines = qualifiedMachines;
+        instructorSearch.value = label;
+        updateInstructor();
+    }
+
+    function updateInstructor() {
+        var machineIds = selectedMachineIds();
+        function includesSelected(ids) {
+            return (ids || "").split(" ").some(function (id) { return machineIds.includes(id); });
+        }
+        var canPromote = includesSelected(instructedBy.dataset.qualifiedMachines);
+        if (instructedBy.value && !canPromote && !includesSelected(instructedBy.dataset.instructorMachines)) {
+            // Not qualified for any of the machines that are selected now.
+            setInstructor("", "", "", "");
+            return;
+        }
+        if (promoteInstructor) {
+            promoteInstructor.hidden = !(instructedBy.value && canPromote);
+            if (promoteInstructor.hidden) {
+                promoteInstructor.querySelector("input").checked = false;
+            }
+        }
+        // Text that was typed but not picked from the list would be lost on save.
+        instructorSearch.setCustomValidity(
+            instructorSearch.value.trim() && !instructedBy.value ? "{% trans 'Choose a person from the list.' as choose_person %}{{ choose_person|escapejs }}" : ""
+        );
+    }
+
+    instructorSearch.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+        }
+    });
+    instructorSearch.addEventListener("input", function () {
+        instructedBy.value = "";
+        updateInstructor();
+    });
+    instructorResults.addEventListener("click", function (event) {
+        var row = event.target.closest(".instructor-result-row");
+        if (!row) return;
+        setInstructor(row.dataset.id, row.dataset.label, row.dataset.instructorMachines, row.dataset.qualifiedMachines);
+        instructorResults.innerHTML = "";
+    });
+    instructorField.addEventListener("focusout", function (event) {
+        // Without relatedTarget it may be a click on a result (Safari) or the scrollbar.
+        if (event.relatedTarget && !instructorField.contains(event.relatedTarget)) {
+            instructorResults.innerHTML = "";
+        }
+    });
+
+    {% if machine %}
+    var isInstructorLabel = document.querySelector("label[for='id_is_instructor']").lastChild;
+    var isMaintainerLabel = document.querySelector("label[for='id_is_maintainer']").lastChild;
 
     function onSelectionChanged() {
-        if (!instructedBySelect) return;
-        var ids = Array.prototype.map.call(
-            container.querySelectorAll("input[name='machine_ids']"),
-            function (input) { return input.value; }
-        );
-        var previousValue = instructedBySelect.value;
-        // Responses for an outdated selection are dropped below.
-        var requestId = ++instructorRequest;
-        if (ids.length === 1) {
-            fetch(instructorOptionsUrlBase + ids[0])
-                .then(function (response) {
-                    return response.ok ? response.text() : Promise.reject(response);
-                })
-                .then(function (html) {
-                    if (requestId !== instructorRequest) return;
-                    setInstructedByOptions(html, previousValue);
-                })
-                .catch(function () {
-                    if (requestId !== instructorRequest) return;
-                    setInstructedByOptions(defaultInstructedByOptions, previousValue);
-                });
-        } else {
-            setInstructedByOptions(defaultInstructedByOptions, previousValue);
-        }
+        var plural = selectedIds().length > 1;
+        isInstructorLabel.textContent = plural ? "{% trans 'Are Instructors' as label %}{{ label|escapejs }}" : "{{ form.is_instructor.label|escapejs }}";
+        isMaintainerLabel.textContent = plural ? "{% trans 'Are Maintainers' as label %}{{ label|escapejs }}" : "{{ form.is_maintainer.label|escapejs }}";
     }
     {% else %}
-    function onSelectionChanged() {}
+    function onSelectionChanged() {
+        instructorSearch.disabled = !selectedIds().length;
+        instructorSearch.placeholder = instructorSearch.disabled ? "{% trans 'Select a machine first' as label %}{{ label|escapejs }}" : instructorPlaceholder;
+        instructorResults.innerHTML = "";
+        updateInstructor();
+    }
     {% endif %}
 
     results.addEventListener("click", function (event) {
         var row = event.target.closest(".qualify-result-row");
         if (!row) return;
-        var resultContainer = row.parentElement;
         container.appendChild(makeChip(row.dataset.id, row.dataset.label));
-        row.remove();
-        // Never hide #search-results itself - nothing would un-hide it for later searches.
-        if (resultContainer !== results && !resultContainer.innerHTML.trim()) {
-            resultContainer.classList.add("hidden");
-        }
+        results.innerHTML = "";
+        searchInput.value = "";
+        // Lets htmx notice the cleared box, so searching the same term again works.
+        searchInput.dispatchEvent(new Event("input"));
+        searchInput.focus();
         onSelectionChanged();
     });
 
@@ -166,8 +226,7 @@
     });
 
     // A re-rendered form (validation error) may already have a selection.
-    if (container.querySelector(".qualify-chip")) {
-        onSelectionChanged();
-    }
+    onSelectionChanged();
+    updateInstructor();
 })();
 {% endblock %}

@@ -61,21 +61,28 @@ def log_access(machine, token_id, log_type, reason=None):
 def find_enabling_log(machine, token_id, timestamp):
     """The enabled (or opened) log that a disable at `timestamp` ends, if any.
 
-    Without a token, that is the machine's last enable, unless the machine was
-    already disabled since or it's too old to still be running.
+    That is the last enable of the token (without a token: of the machine),
+    unless it was already disabled since. Without a token, an enable too old
+    to still be running doesn't count either.
     """
-    enabled_logs = AccessLog.objects.filter(machine_id=machine.pk, type__in=ACCESS_LOG_TYPES)
+    # Only enables up to the disable: tasks may run out of order, after a later enable.
+    enabled_logs = AccessLog.objects.filter(
+        machine_id=machine.pk, type__in=ACCESS_LOG_TYPES, timestamp__lte=timestamp
+    )
+    disabled_logs = AccessLog.objects.filter(machine_id=machine.pk, type=LOG_TYPE_DISABLED)
     if token_id is not None:
-        return enabled_logs.filter(token_id=token_id).order_by("-timestamp").first()
+        enabled_logs = enabled_logs.filter(token_id=token_id)
+        disabled_logs = disabled_logs.filter(token_id=token_id)
     last_enabled_log = enabled_logs.order_by("-timestamp").first()
     if last_enabled_log is None:
         return None
-    if timestamp - last_enabled_log.timestamp > timedelta(seconds=enabled_duration_max_seconds):
+    if token_id is None and timestamp - last_enabled_log.timestamp > timedelta(
+        seconds=enabled_duration_max_seconds
+    ):
         return None
-    if AccessLog.objects.filter(
-        machine_id=machine.pk,
-        type=LOG_TYPE_DISABLED,
-        timestamp__gte=last_enabled_log.timestamp,
+    # Already ended by an earlier disable: one enable is one session.
+    if disabled_logs.filter(
+        timestamp__gte=last_enabled_log.timestamp, timestamp__lt=timestamp
     ).exists():
         return None
     return last_enabled_log
@@ -102,25 +109,21 @@ def save_access_log(machine, token_id, log_type, timestamp=None, reason=None):
         if token_id is None and last_enabled_log is not None:
             # Machines don't always say who locked them: it's whoever unlocked them.
             token_id = last_enabled_log.token_id
-    ago = timezone.now() - timedelta(seconds=duplicate_seconds_ago)
+    # Around the event, not now: the task may run long after it (backlog, retries).
+    window = timedelta(seconds=duplicate_seconds_ago)
     if AccessLog.objects.filter(
         machine_id=machine.pk,
         token_id=token_id,
         type=log_type,
         unsuccessful_reason=reason,
-        timestamp__gte=ago,
+        timestamp__range=(log_timestamp - window, log_timestamp + window),
     ).exists():
         return
     enabled_duration = None
     if log_type == LOG_TYPE_DISABLED:
         if last_enabled_log:
             enabled_duration = log_timestamp - last_enabled_log.timestamp
-            if enabled_duration.total_seconds() < 0:
-                logger.warning(
-                    f"Access log for machine {machine.pk} and token {token_id} has negative enabled duration. Setting to None."
-                )
-                enabled_duration = None
-            if enabled_duration and enabled_duration.total_seconds() > enabled_duration_max_seconds:
+            if enabled_duration.total_seconds() > enabled_duration_max_seconds:
                 logger.warning(
                     f"Access log for machine {machine.pk} and token {token_id} has enabled duration greater than {enabled_duration_max_seconds} seconds. Setting to None."
                 )
@@ -141,7 +144,8 @@ def find_old_access_log(days):
 
 @shared_task
 def delete_old_access_log():
-    if delete_days == 0:
+    # Zero or less would mean "everything older than now (or later)": all logs.
+    if delete_days <= 0:
         raise ImproperlyConfigured("ACCESS_LOG_DELETE_DAYS is not set")
     count = find_old_access_log(delete_days).delete()
     logger.debug(f"Deleted {count} old access log entries")
@@ -150,7 +154,7 @@ def delete_old_access_log():
 
 @shared_task
 def anonymize_old_access_log():
-    if anonymize_days == 0:
+    if anonymize_days <= 0:
         raise ImproperlyConfigured("ACCESS_LOG_ANONYMIZE_DAYS is not set")
 
     count = find_old_access_log(anonymize_days).update(token=None)

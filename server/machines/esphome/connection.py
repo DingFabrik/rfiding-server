@@ -17,6 +17,8 @@ from aioesphomeapi import (
 from asgiref.sync import sync_to_async
 from django.conf import settings as django_settings
 
+from base.utils import parse_id
+
 from . import protocol
 from .handlers import RequestError, handle_request
 
@@ -121,7 +123,7 @@ class DeviceConnection:
             "compartments": [
                 {**compartment, "locked": self._compartment_locked(compartment["id"])}
                 for compartment in self.settings.config.get("compartments", [])
-                if compartment["id"].isdigit()
+                if parse_id(compartment["id"]) is not None
             ],
         }
 
@@ -252,6 +254,9 @@ class DeviceConnection:
             raise CommandError("Machine did not answer") from None
         except APIConnectionError as e:
             raise CommandError(str(e)) from None
+        except (KeyError, TypeError, ValueError):
+            # The firmware declares the action with other arguments than this server sends.
+            raise CommandError(f"Machine's {name} action takes other arguments") from None
         if response is not None and not response.success:
             raise CommandError(response.error_message or f"{name} failed")
         return response
@@ -306,21 +311,26 @@ class DeviceConnection:
             # JSON clients of the control API may send the ID as a number.
             compartment = None if compartment is None else str(compartment)
             known = {c["id"] for c in self.settings.config.get("compartments", [])}
-            if compartment not in known or not compartment.isdigit():
+            number = parse_id(compartment)
+            if compartment not in known or number is None:
                 raise CommandError(f"Unknown compartment {compartment}")
-            await self.call_action(command, {"compartment": int(compartment)})
+            await self.call_action(command, {"compartment": number})
             return
         await self.call_action(command)
 
     def set_log_streaming(self, enabled):
         if not self.connected:
             return
-        if enabled and self._unsubscribe_logs is None:
-            self._unsubscribe_logs = self.client.subscribe_logs(
-                self._on_log, LogLevel.LOG_LEVEL_DEBUG, dump_config=True
-            )
-        elif not enabled and self._unsubscribe_logs is not None:
-            self._unsubscribe_logs()
-            self._unsubscribe_logs = None
-            # Unsubscribing only drops the callback; this stops the device sending.
-            self.client.subscribe_logs(lambda _: None, LogLevel.LOG_LEVEL_NONE)()
+        try:
+            if enabled and self._unsubscribe_logs is None:
+                self._unsubscribe_logs = self.client.subscribe_logs(
+                    self._on_log, LogLevel.LOG_LEVEL_DEBUG, dump_config=True
+                )
+            elif not enabled and self._unsubscribe_logs is not None:
+                self._unsubscribe_logs()
+                self._unsubscribe_logs = None
+                # Unsubscribing only drops the callback; this stops the device sending.
+                self.client.subscribe_logs(lambda _: None, LogLevel.LOG_LEVEL_NONE)()
+        except APIConnectionError as e:
+            # The connection dropped before _on_disconnect ran; it resets the logs.
+            logger.warning("Could not change log streaming of %s: %s", self, e)

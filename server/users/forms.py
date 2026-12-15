@@ -65,12 +65,13 @@ class UserForm(forms.ModelForm):
     # autofill, where they'd be suggested on other forms, e.g. the login page.
     no_autocomplete_fields = ("name", "email")
 
-    def __init__(self, *args, requesting_user=None, **kwargs):
+    # Required, so a new caller can't skip the check against granting permissions.
+    def __init__(self, *args, requesting_user, **kwargs):
         super(UserForm, self).__init__(*args, **kwargs)
         for name in self.no_autocomplete_fields:
             self.fields[name].widget.attrs["autocomplete"] = "off"
         self.requesting_user = requesting_user
-        if requesting_user is not None and not requesting_user.is_superuser:
+        if not requesting_user.is_superuser:
             self.fields["is_superuser"].disabled = True
         # Shown for information; they're maintained by Django, not edited by hand.
         for field_name in ("last_login", "date_joined"):
@@ -124,17 +125,16 @@ class UserForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        if self.requesting_user is not None:
-            granted = Permission.objects.filter(
-                Q(group__in=cleaned_data.get("groups") or [])
-                | Q(pk__in=cleaned_data.get("user_permissions") or [])
-            ).select_related("content_type")
-            missing = missing_permissions(self.requesting_user, permission_names(granted))
-            if missing:
-                raise forms.ValidationError(
-                    _("You can't grant permissions you don't have: %(perms)s"),
-                    params={"perms": ", ".join(sorted(missing))},
-                )
+        granted = Permission.objects.filter(
+            Q(group__in=cleaned_data.get("groups") or [])
+            | Q(pk__in=cleaned_data.get("user_permissions") or [])
+        ).select_related("content_type")
+        missing = missing_permissions(self.requesting_user, permission_names(granted))
+        if missing:
+            raise forms.ValidationError(
+                _("You can't grant permissions you don't have: %(perms)s"),
+                params={"perms": ", ".join(sorted(missing))},
+            )
         return cleaned_data
 
 
@@ -146,22 +146,21 @@ class GroupForm(forms.ModelForm):
             "permissions": forms.SelectMultiple(attrs={"size": "17"}),
         }
 
-    def __init__(self, *args, requesting_user=None, **kwargs):
+    def __init__(self, *args, requesting_user, **kwargs):
         super().__init__(*args, **kwargs)
         self.requesting_user = requesting_user
 
     def clean_permissions(self):
         permissions = self.cleaned_data["permissions"]
-        if self.requesting_user is not None:
-            missing = missing_permissions(
-                self.requesting_user,
-                permission_names(permissions.select_related("content_type")),
+        missing = missing_permissions(
+            self.requesting_user,
+            permission_names(permissions.select_related("content_type")),
+        )
+        if missing:
+            raise forms.ValidationError(
+                _("You can't grant permissions you don't have: %(perms)s"),
+                params={"perms": ", ".join(sorted(missing))},
             )
-            if missing:
-                raise forms.ValidationError(
-                    _("You can't grant permissions you don't have: %(perms)s"),
-                    params={"perms": ", ".join(sorted(missing))},
-                )
         return permissions
 
 class UserWidgetForm(forms.ModelForm):

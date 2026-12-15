@@ -113,3 +113,40 @@ class UnknownTokenConsumerTests(TransactionTestCase):
         self.assertIn("999", response)
 
         await communicator.disconnect()
+
+    async def test_unknown_token_list_changed_sends_only_the_first_page(self):
+        self.user.page_length = 2
+        await self.user.asave()
+        for serial in ("aa1", "aa2", "aa3"):
+            await UnknownToken.objects.acreate(serial=serial, machine=self.machine)
+        self.user = await grant(self.user, "view_unknowntoken")
+
+        communicator = WebsocketCommunicator(
+            UnknownTokenConsumer.as_asgi(), "/ws/tokens/unknown/"
+        )
+        communicator.scope.update(build_scope(self.user))
+        connected, _ = await communicator.connect()
+        self.assertTrue(connected)
+        await communicator.send_input({"type": "unknown_token_list_changed"})
+        response = await communicator.receive_from()
+        # Newest first, like the page.
+        self.assertIn("aa3", response)
+        self.assertNotIn("aa1", response)
+
+        await communicator.disconnect()
+
+
+class UnknownTokenConsumerInputTests(TransactionTestCase):
+    async def test_malformed_messages_are_ignored(self):
+        user = await User.objects.acreate(email="u@example.com")
+        user = await grant(user, "view_unknowntoken", "delete_unknowntoken")
+        machine = await Machine.objects.acreate(name="m")
+        await UnknownToken.objects.acreate(serial="ff", machine=machine)
+        communicator = WebsocketCommunicator(UnknownTokenConsumer.as_asgi(), "/ws/tokens/unknown/")
+        communicator.scope.update(build_scope(user))
+        await communicator.connect()
+        for text in ("not json", "[]", '"clear"', '{"action": "delete"}', "{}", "\x00"):
+            await communicator.send_to(text_data=text)
+        self.assertTrue(await communicator.receive_nothing())
+        self.assertEqual(await UnknownToken.objects.acount(), 1)
+        await communicator.disconnect()

@@ -17,7 +17,7 @@ from django.utils.translation import gettext_lazy as _
 
 from access_log.models import ACCESS_LOG_TYPES, AccessLog
 from access_log.views import SubjectStatisticsView
-from base.utils import get_int_list
+from base.utils import get_int, get_int_list, parse_id
 from base.views import BaseListView, PartialMixin, TitleMixin
 from machines.esphome import bridge
 from comments.forms import CommentForm
@@ -107,6 +107,14 @@ class MachinePublicDetailView(TitleMixin, DetailView):
         return context
 
 
+def compartment_sort_key(compartment):
+    """Numeric compartment IDs by value (2 before 10), then other IDs, then missing ones."""
+    number = parse_id(compartment.compartment_id)
+    if number is not None:
+        return (0, number, "")
+    return (1 if compartment.compartment_id else 2, 0, compartment.compartment_id or "")
+
+
 class MachineDetailView(TitleMixin, PermissionRequiredMixin, DetailView):
     permission_required = "machines.view_machine"
 
@@ -150,12 +158,13 @@ class MachineDetailView(TitleMixin, PermissionRequiredMixin, DetailView):
             context["qualifications"] = qualifications_paginator.get_page(1)
             context["qualifications_count"] = qualifications_paginator.count
         if self.object.type == Machine.MachineType.LOCK_GROUP:
-            context["compartments"] = self.object.children.annotate(
+            compartments = self.object.children.annotate(
                 last_opened=Max(
                     "accesslog__timestamp",
                     filter=Q(accesslog__type__in=ACCESS_LOG_TYPES),
                 )
             )
+            context["compartments"] = sorted(compartments, key=compartment_sort_key)
         return context
 
 
@@ -219,11 +228,8 @@ class MachineSettingsFormMixin:
 
 def next_compartment_id(locker):
     """Suggests the compartment ID following the highest numeric one of the locker."""
-    numeric_ids = [
-        int(compartment_id)
-        for compartment_id in locker.children.values_list("compartment_id", flat=True)
-        if compartment_id and compartment_id.isdigit()
-    ]
+    ids = (parse_id(c) for c in locker.children.values_list("compartment_id", flat=True))
+    numeric_ids = [compartment_id for compartment_id in ids if compartment_id is not None]
     return str(max(numeric_ids, default=0) + 1)
 
 
@@ -239,10 +245,11 @@ class MachineCreateView(
 
     def get_initial(self):
         initial = super().get_initial()
-        if "request" in self.request.GET:
-            request = MachineRegistrationRequest.objects.get(
-                pk=self.request.GET["request"]
-            )
+        # Gone if another admin handled it already: then start with an empty form.
+        request = MachineRegistrationRequest.objects.filter(
+            pk=get_int(self.request.GET, "request")
+        ).first()
+        if request is not None:
             initial["mac_address"] = request.mac_address
             initial["ip_address"] = request.ip_address
             initial["hostname"] = request.hostname
@@ -255,8 +262,8 @@ class MachineCreateView(
 
     def get_locker(self):
         """The locker a new compartment is added to, passed as ?parent=<pk>."""
-        parent = self.request.GET.get("parent", "")
-        if not parent.isdigit():
+        parent = get_int(self.request.GET, "parent")
+        if parent is None:
             return None
         return Machine.objects.filter(
             pk=parent, type=Machine.MachineType.LOCK_GROUP
@@ -316,14 +323,12 @@ class MachinePopoverView(PermissionRequiredMixin, TemplateView):
     template_name = "machine_popover.html"
     model = Machine
     
-    def get_queryset(self):
-        return Machine.objects.filter(pk=self.request.GET["machine_pk"]).select_related(
-            "location"
-        )
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["object"] = self.get_queryset().get()
+        context["object"] = get_object_or_404(
+            Machine.objects.select_related("location"),
+            pk=get_int(self.request.GET, "machine_pk"),
+        )
         try:
             context["last_access"] = AccessLog.objects.filter(machine=context["object"]).latest("timestamp")
         except AccessLog.DoesNotExist:

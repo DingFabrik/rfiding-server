@@ -8,6 +8,8 @@ omit =
     rfiding/asgi.py
     rfiding/wsgi.py
     rfiding/settings*.py
+    */factories.py
+    rfiding/routing.py
 
 [report]
 skip_covered = False

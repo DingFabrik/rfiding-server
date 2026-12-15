@@ -21,6 +21,7 @@ from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.shortcuts import render, get_object_or_404
 
+from base.utils import get_int
 from base.views import TitleMixin, BaseListView, PartialMixin
 from .widgets import WidgetDataProvider
 from users.models import RFIDingUser, UserWidget, WIDGET_PERMISSIONS
@@ -97,8 +98,8 @@ class HomeWidgetsView(TemplateView):
         context = super().get_context_data(**kwargs)
         widgets = self.request.user.widgets.all()
         if "widget_id" in self.request.GET:
-            widget_id = self.request.GET["widget_id"]
-            widgets = widgets.filter(pk=widget_id) if widget_id.isdigit() else widgets.none()
+            widget_id = get_int(self.request.GET, "widget_id")
+            widgets = widgets.none() if widget_id is None else widgets.filter(pk=widget_id)
         widgets = _visible_widgets(self.request, widgets)
         data_provider = WidgetDataProvider()
         data_provider.provide_for_widgets(widgets)
@@ -303,7 +304,8 @@ class WidgetUpdateView(TitleMixin, PartialMixin, UpdateView):
     full_base_template = "base_form.html"
 
     def get_queryset(self):
-        return self.request.user.widgets.all()
+        # Renders the widget with its data: only the ones the user may see.
+        return _visible_widgets(self.request, self.request.user.widgets.all())
 
     def form_valid(self, form):
         redirect = super().form_valid(form)
@@ -352,6 +354,8 @@ class WidgetReorderView(View):
         try:
             order = json.loads(request.POST.get("order", "[]"))
         except json.JSONDecodeError:
+            return HttpResponseBadRequest()
+        if not isinstance(order, list):
             return HttpResponseBadRequest()
 
         widgets_by_pk = {str(widget.pk): widget for widget in request.user.widgets.all()}

@@ -11,13 +11,10 @@ THEME_COLOR_SLUGS = {
     "cyan": "cyan",
 }
 
-# The palette itself lives in static_src/css/main.css; these declarations only
-# reference its variables so a value changed there applies here as well.
-THEME_ACCENT_SLUGS = set(THEME_COLOR_SLUGS.values())
-
 
 def theme_color_slug(color):
-    return THEME_COLOR_SLUGS.get(color, color)
+    # Unknown values fall back too: the result is written into the page unescaped.
+    return THEME_COLOR_SLUGS.get(color, "blue")
 
 
 def theme_name(color, mode):
@@ -25,9 +22,9 @@ def theme_name(color, mode):
 
 
 def theme_css_declarations(color, mode):
+    # The palette itself lives in static_src/css/main.css; these declarations only
+    # reference its variables so a value changed there applies here as well.
     slug = theme_color_slug(color)
-    if slug not in THEME_ACCENT_SLUGS:
-        slug = "blue"
     declarations = [f"color-scheme: {mode};"]
     for name in ("base-100", "base-200", "base-300", "base-content", "neutral", "neutral-content"):
         declarations.append(f"--color-{name}: var(--{mode}-{name});")

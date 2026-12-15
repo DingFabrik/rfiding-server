@@ -202,3 +202,93 @@ class SelfServiceDisabledTests(TestCase):
             self.client.post(reverse("people:me-login"), {"email": "lena@example.com"}).status_code,
             404,
         )
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class SelfServiceSessionSafetyTests(TestCase):
+    def setUp(self):
+        self.person = Person.objects.create(name="Lena Vogt", email="lena@example.com")
+
+    def request_code(self, email="lena@example.com"):
+        return self.client.post(reverse("people:me-login"), {"email": email})
+
+    def sent_code(self):
+        return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+
+    def verify(self, code):
+        return self.client.post(reverse("people:me-verify"), {"code": code})
+
+    def test_session_key_changes_on_sign_in(self):
+        self.request_code()
+        before = self.client.session.session_key
+        self.verify(self.sent_code())
+        self.assertNotEqual(self.client.session.session_key, before)
+
+    def test_link_sign_in_changes_the_session_key(self):
+        self.person.generate_login_code()
+        self.client.get(reverse("people:me-login"))
+        before = self.client.session.session_key
+        self.client.get(self.person.get_detail_url())
+        self.assertNotEqual(self.client.session.session_key, before)
+        self.assertEqual(self.client.session[SESSION_KEY]["id"], self.person.pk)
+
+    def test_email_is_matched_in_any_case(self):
+        self.request_code("LENA@Example.COM")
+        self.assertEqual(mail.outbox[0].to, ["lena@example.com"])
+        self.assertRedirects(self.verify(self.sent_code()), reverse("people:me"))
+
+    def test_new_code_replaces_the_old_code_and_link(self):
+        self.request_code()
+        old_code = self.sent_code()
+        self.person.refresh_from_db()
+        old_link = self.person.get_detail_url()
+        with patch("people.models.PERSON_LOGIN_CODE_RESEND_SECONDS", 0):
+            self.request_code()
+        new_code = self.sent_code()
+        if old_code != new_code:
+            self.verify(old_code)
+            self.assertIsNone(self.client.session.get(SESSION_KEY))
+        self.assertEqual(self.client.get(old_link).status_code, 404)
+        self.assertRedirects(self.verify(new_code), reverse("people:me"))
+
+    def test_deactivated_between_request_and_verify(self):
+        self.request_code()
+        Person.objects.filter(pk=self.person.pk).update(is_active=False)
+        self.verify(self.sent_code())
+        self.assertIsNone(self.client.session.get(SESSION_KEY))
+
+    def test_code_is_bound_to_the_pending_email(self):
+        other = Person.objects.create(name="Other", email="other@example.com")
+        code = other.generate_login_code()
+        self.request_code()  # pending e-mail is Lena's now
+        self.verify(code)
+        session = self.client.session.get(SESSION_KEY)
+        self.assertTrue(session is None or session["id"] != other.pk)
+
+    def test_staff_login_survives_person_sign_in_and_out(self):
+        from users.models import RFIDingUser
+
+        staff = RFIDingUser.objects.create_user("staff@example.com", password="pw")
+        self.client.force_login(staff)
+        self.request_code()
+        self.verify(self.sent_code())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), staff.pk)
+        self.client.post(reverse("people:me-logout"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), staff.pk)
+        self.assertIsNone(self.client.session.get(SESSION_KEY))
+
+    def test_pending_email_is_cleared_after_sign_in(self):
+        self.request_code()
+        self.verify(self.sent_code())
+        self.client.post(reverse("people:me-logout"))
+        self.assertRedirects(self.client.get(reverse("people:me-verify")), reverse("people:me-login"))
+
+    def test_attempts_reset_with_a_new_code(self):
+        self.request_code()
+        code = self.sent_code()
+        wrong = "000000" if code != "000000" else "111111"
+        for _ in range(4):
+            self.verify(wrong)
+        with patch("people.models.PERSON_LOGIN_CODE_RESEND_SECONDS", 0):
+            self.request_code()
+        self.assertRedirects(self.verify(self.sent_code()), reverse("people:me"))
