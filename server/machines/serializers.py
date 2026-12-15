@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
@@ -56,11 +58,15 @@ class MachineControlKeySerializer(serializers.ModelSerializer):
         read_only_fields = ["key", "last_used", "created"]
 
 
+def duration_milliseconds(duration):
+    return duration // timedelta(milliseconds=1)
+
+
 class DurationMillisecondsField(serializers.Field):
     """Output only: the config is sent to machines, never read from them."""
 
     def to_representation(self, value):
-        return value.seconds * 1000
+        return duration_milliseconds(value)
 
 
 class CompartmentConfigSerializer(serializers.Serializer):

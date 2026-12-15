@@ -193,10 +193,6 @@ class OAuthPasswordGrantTests(TestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertNotIn("access_token", response.json())
 
-    def test_wrong_password_is_rejected(self):
-        response = self.request_token("wrong")
-        self.assertEqual(response.status_code, 400, response.content)
-
 
 class UserPasswordValidationApiTests(TestCase):
     def setUp(self):

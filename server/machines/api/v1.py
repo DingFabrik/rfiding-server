@@ -4,6 +4,7 @@ from rest_framework import status
 from .common import check_access_response, BaseAPIView, MachineApiKeyPermission
 from access_log.models import LOG_TYPE_BOOTED
 from access_log.tasks import log_access
+from machines.serializers import duration_milliseconds
 
 
 class V1MachineApiKeyPermission(MachineApiKeyPermission):
@@ -18,7 +19,7 @@ class MachineConfigView(BaseAPIView):
         log_access(self.machine, None, LOG_TYPE_BOOTED)
         return Response(
             {
-                "runtimer": self.machine.runtimer.seconds * 1000 + self.machine.runtimer.microseconds // 1000,
+                "runtimer": duration_milliseconds(self.machine.runtimer),
                 "minPower": self.machine.min_power,
                 "controlParameter": self.machine.control_parameter if self.machine.control_parameter else "",
             },

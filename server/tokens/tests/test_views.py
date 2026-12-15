@@ -133,6 +133,28 @@ class AssignTokenViewTests(TokenViewsTestCase):
         self.assertFalse(UnknownToken.objects.exists())
 
 
+class TokenCreateViewTests(TokenViewsTestCase):
+    url = reverse("tokens:create")
+
+    def test_creates_token(self):
+        token_type = TokenType.objects.create(name="RFID")
+        data = {
+            "serial": "ABCD", "person": self.person.pk, "type": token_type.pk, "label_id": "3", "notes": "Spare",
+            "is_active": "on",
+        }
+        response = self.client.post(self.url, data)
+        token = Token.objects.get()
+        self.assertRedirects(response, token.get_absolute_url())
+        self.assertEqual(
+            (token.serial, token.person, token.type, token.label_id, token.notes, token.is_active),
+            ("abcd", self.person, token_type, 3, "Spare", True),
+        )
+        # The serial is taken now.
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Token.objects.count(), 1)
+
+
 class TokenDetailViewTests(TokenViewsTestCase):
     def test_shows_edit_and_delete_permissions(self):
         token = Token.objects.create(serial="1", person=self.person, purpose="test")
@@ -211,6 +233,14 @@ class BlacklistTokenViewTests(TokenViewsTestCase):
         self.assertTrue(BlacklistedToken.objects.filter(serial="777").exists())
         self.assertFalse(UnknownToken.objects.filter(serial="777").exists())
 
+    def test_serial_is_blacklisted_once_in_any_case(self):
+        UnknownToken.objects.create(serial="beef", machine=self.machine)
+        for serial in ("BEEF", "beef", "BEEF"):
+            response = self.client.post(reverse("tokens:blacklist-token", kwargs={"serial": serial}))
+            self.assertRedirects(response, reverse("tokens:blacklisted"))
+        self.assertEqual(BlacklistedToken.objects.get().serial, "beef")
+        self.assertFalse(UnknownToken.objects.exists())
+
     def test_htmx_post_redirects_client_side(self):
         response = self.client.post(
             reverse("tokens:blacklist-token", kwargs={"serial": "777"}),
@@ -288,8 +318,14 @@ class NextFreeTokenLabelViewTests(TokenViewsTestCase):
 
 class TokenTypeViewsTests(TokenViewsTestCase):
     def test_list_paginates_by_user_page_length(self):
+        self.superuser.page_length = 2
+        self.superuser.save()
+        for name in ("a", "b", "c"):
+            TokenType.objects.create(name=name)
         response = self.client.get(reverse("tokens:types:list"))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual([token_type.name for token_type in response.context["types"]], ["a", "b"])
+        response = self.client.get(reverse("tokens:types:list"), {"page": 2})
+        self.assertEqual([token_type.name for token_type in response.context["types"]], ["c"])
 
     def test_create_page_renders(self):
         response = self.client.get(reverse("tokens:types:create"))

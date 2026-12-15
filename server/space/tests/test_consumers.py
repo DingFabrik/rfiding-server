@@ -1,6 +1,7 @@
 import json
 
 from channels.testing import WebsocketCommunicator
+from django.core.cache import cache
 from django.test import TransactionTestCase, override_settings
 
 from space.consumers import SpaceStateConsumer
@@ -9,6 +10,10 @@ from space.models import SpaceState
 
 @override_settings(SPACE_STATE_SECRET="test-secret")
 class SpaceStateConsumerTests(TransactionTestCase):
+    def setUp(self):
+        # Wrong secrets are counted per client in the cache.
+        cache.clear()
+
     async def connect(self):
         communicator = WebsocketCommunicator(
             SpaceStateConsumer.as_asgi(), "/ws/space/status/"
@@ -36,10 +41,10 @@ class SpaceStateConsumerTests(TransactionTestCase):
 
         for text in ("ping", "PONG"):
             await communicator.send_to(text_data=text)
-            await communicator.receive_nothing(timeout=0.1)
+            self.assertTrue(await communicator.receive_nothing(timeout=0.1), text)
 
         await communicator.send_input({"type": "websocket.receive", "text": ""})
-        await communicator.receive_nothing(timeout=0.1)
+        self.assertTrue(await communicator.receive_nothing(timeout=0.1))
 
         await communicator.disconnect()
 

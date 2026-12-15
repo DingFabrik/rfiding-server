@@ -1,6 +1,7 @@
 from copy import copy
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from .models import Token, TokenType, UnknownToken, BlacklistedToken
@@ -40,3 +41,10 @@ class BlacklistedTokenSerializer(serializers.ModelSerializer):
     class Meta:
         model = BlacklistedToken
         fields = "__all__"
+
+    def validate_serial(self, value):
+        # Saved in lower case; DRF's own unique check compares the serial as sent.
+        value = value.lower()
+        if BlacklistedToken.objects.filter(serial=value).exists():
+            raise serializers.ValidationError(_("This serial is already blacklisted."))
+        return value

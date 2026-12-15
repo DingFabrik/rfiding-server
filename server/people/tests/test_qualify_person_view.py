@@ -54,7 +54,7 @@ class QualifyPersonViewTests(TestCase):
         )
         self.assertEqual(Qualification.objects.filter(person=self.person).count(), 2)
 
-    def test_no_selection_redisplays_with_error_and_preserves_previous_selection(self):
+    def test_no_selection_redisplays_with_error(self):
         response = self.client.post(
             reverse("people:qualify", kwargs={"pk": self.person.pk}),
             {
@@ -63,7 +63,17 @@ class QualifyPersonViewTests(TestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Select at least one machine.")
         self.assertFalse(Qualification.objects.filter(person=self.person).exists())
+
+    def test_error_preserves_the_selection(self):
+        response = self.client.post(
+            reverse("people:qualify", kwargs={"pk": self.person.pk}),
+            {"machine_ids": [self.machine.pk], "permission_level": ""},
+        )
+        self.assertIn("permission_level", response.context["form"].errors)
+        self.assertEqual(list(response.context["selected_machines"]), [self.machine])
+        self.assertContains(response, f'<input type="hidden" name="machine_ids" value="{self.machine.pk}">')
 
     def test_excludes_inactive_machines(self):
         inactive = Machine.objects.create(

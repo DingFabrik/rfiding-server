@@ -43,6 +43,13 @@ class PersonQualificationsTableTests(TestCase):
             page = self.client.get(reverse(name, kwargs=kwargs))
             self.assertContains(page, "<html")
 
+    def test_upcoming_expiration_is_highlighted(self):
+        # Within QUALIFICATION_EXPIRY_WARNING_DAYS.
+        Qualification.objects.create(machine=self.machine, person=self.person)
+        for page in ("people:detail", "people:qualifications"):
+            response = self.client.get(reverse(page, kwargs={"pk": self.person.pk}))
+            self.assertContains(response, "text-warning")
+
     def test_far_future_expiration_is_hidden(self):
         self.machine.qualification_expiry_unused_days = 365
         self.machine.save()

@@ -126,7 +126,7 @@ class DisabledLogTests(TestCase):
 
     def test_str(self):
         self.enabled(self.token, 0)
-        self.assertIn("m", str(AccessLog.objects.get()))
+        self.assertEqual(str(AccessLog.objects.get()), f"{self.now} ada m")
 
     def test_nothing_is_logged_unless_the_machine_logs_disables(self):
         self.machine.log_disabled = False

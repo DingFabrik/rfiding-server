@@ -1,5 +1,5 @@
 import re
-from datetime import timedelta
+from datetime import time, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -95,12 +95,17 @@ class MachineListViewTests(TestCase):
         self.assertEqual(list(response.context["machines"]), [newer, older, never])
 
     def test_status_filters(self):
-        Machine.objects.create(
-            mac_address="aa:bb:cc:dd:ee:01", hostname="m1", name="maintenance",
-            state=Machine.MachineStatus.MAINTENANCE,
-        )
-        response = self.client.get(reverse("machines:list"), {"filter_status": "maintenance"})
-        self.assertEqual(len(response.context["machines"]), 1)
+        for state in Machine.MachineStatus:
+            Machine.objects.create(name=state.value, state=state)
+        for status, expected in (
+            ("active", ["active"]),
+            ("inactive", ["inactive"]),
+            ("maintenance", ["maintenance"]),
+            ("all", ["active", "inactive", "maintenance"]),
+        ):
+            with self.subTest(status):
+                response = self.client.get(reverse("machines:list"), {"filter_status": status})
+                self.assertEqual([machine.name for machine in response.context["machines"]], expected)
 
     def test_type_filter(self):
         Machine.objects.create(
@@ -139,10 +144,11 @@ class MachineListViewTests(TestCase):
         self.assertEqual(options[0], ("all", "All"))
 
     def test_invalid_location_filter_is_ignored(self):
+        machine = Machine.objects.create(name="m")
         response = self.client.get(
             reverse("machines:list"), {"filter_status": "all", "filter_location": "abc"}
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["machines"]), [machine])
 
 
 class MachineDetailViewTests(TestCase):
@@ -443,15 +449,16 @@ class MachineSettingsFormTests(TestCase):
         })
         response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.machine.times.count(), 1)
+        saved = self.machine.times.get()
+        self.assertEqual((saved.weekdays, saved.start_time, saved.end_time), ([0, 1], time(8), time(18)))
 
     def test_deletes_machine_time(self):
-        time = MachineTime.objects.create(
+        machine_time = MachineTime.objects.create(
             machine=self.machine, weekdays=[0], start_time="08:00", end_time="18:00"
         )
         data = minimal_machine_data(**time_formset_data(total=1, initial=1))
         data.update({
-            "times-0-id": str(time.pk),
+            "times-0-id": str(machine_time.pk),
             "times-0-weekdays": ["0"],
             "times-0-start_time": "08:00",
             "times-0-end_time": "18:00",
@@ -471,7 +478,8 @@ class MachineSettingsFormTests(TestCase):
         response = self.client.post(reverse("machines:create"), data)
         self.assertEqual(response.status_code, 302)
         machine = Machine.objects.get(name="Test")
-        self.assertEqual(machine.times.count(), 1)
+        saved = machine.times.get()
+        self.assertEqual((saved.weekdays, saved.start_time, saved.end_time), ([5, 6], time(10), time(16)))
 
     def test_time_passing_midnight_is_rejected(self):
         data = minimal_machine_data(**time_formset_data(total=1))
@@ -760,15 +768,16 @@ class QualifyMachineViewTests(TestCase):
             reverse("machines:qualify", kwargs={"pk": self.machine.pk}),
             {
                 "person_ids": [self.person.pk],
-                "permission_level": "if_space_open",
+                "permission_level": "always",
+                "comment": "Knows it already",
             },
         )
         self.assertRedirects(
             response, reverse("machines:detail", kwargs={"pk": self.machine.pk})
         )
-        self.assertTrue(
-            Qualification.objects.filter(machine=self.machine, person=self.person).exists()
-        )
+        qualification = Qualification.objects.get(machine=self.machine, person=self.person)
+        self.assertEqual(qualification.permission_level, "always")
+        self.assertEqual(qualification.comment, "Knows it already")
 
     def test_creates_multiple_qualifications_in_one_submit(self):
         other = Person.objects.create(name="q", email="q@example.com")
@@ -861,7 +870,9 @@ class MachineCommentCreateViewTests(TestCase):
         response = self.client.post(
             reverse("machines:add-comment", kwargs={"pk": machine.pk}), {"text": "hello"}
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, machine.get_absolute_url())
+        comment = machine.comments.get()
+        self.assertEqual((comment.text, comment.author), ("hello", user))
 
 
 class QualifyMachineViewSearchInputTests(TestCase):

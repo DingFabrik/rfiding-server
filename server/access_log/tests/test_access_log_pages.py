@@ -25,8 +25,30 @@ class AccessLogPagesTests(TestCase):
     def test_list_page(self):
         response = self.client.get(reverse("access_log:list"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Machine")
-        self.assertContains(response, "Token")
+        self.assertEqual(list(response.context["access_logs"]), [self.log])
+        self.assertContains(response, self.machine.get_absolute_url())
+        self.assertContains(response, self.token.serial)
+
+    def test_pages_list_only_their_subject(self):
+        other_machine = Machine.objects.create(name="other")
+        other_person = Person.objects.create(name="other")
+        other_token = Token.objects.create(serial="789", person=other_person)
+        other_log = AccessLog.objects.create(machine=other_machine, token=other_token, type=LOG_TYPE_ENABLED)
+        for name, subjects in (
+            ("machine", (self.machine, other_machine)),
+            ("person", (self.person, other_person)),
+            ("token", (self.token, other_token)),
+        ):
+            for subject, log in zip(subjects, (self.log, other_log), strict=True):
+                with self.subTest(page=name, subject=subject):
+                    response = self.client.get(reverse(f"access_log:for-{name}", kwargs={name: subject.pk}))
+                    self.assertEqual(list(response.context["access_logs"]), [log])
+
+    def test_missing_subject_is_not_found(self):
+        for name in ("machine", "person", "token"):
+            with self.subTest(page=name):
+                response = self.client.get(reverse(f"access_log:for-{name}", kwargs={name: 99999}))
+                self.assertEqual(response.status_code, 404)
 
     def test_for_machine_page_hides_machine_column(self):
         response = self.client.get(

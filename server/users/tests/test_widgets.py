@@ -79,7 +79,9 @@ class AccessLogLatestTests(TestCase):
 
         provider = WidgetDataProvider()
         provider.prepare_access_log_latest()
-        self.assertEqual(provider.data["latestAccessLog"].count(), 1)
+        with self.assertNumQueries(1):
+            [log] = provider.data["latestAccessLog"]
+            self.assertEqual((log.machine.name, log.token.serial), ("m", "1"))
 
 
 class AccessLogChartTests(TestCase):

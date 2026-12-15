@@ -7,7 +7,13 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from access_log.models import LOG_TYPE_DISABLED, LOG_TYPE_ENABLED, AccessLog
+from access_log.models import (
+    LOG_TYPE_DISABLED,
+    LOG_TYPE_ENABLED,
+    LOG_TYPE_UNSUCCESSFUL,
+    AccessLog,
+    UnsuccessfulReason,
+)
 from machines.esphome import bridge
 from machines.models import Machine, MachineControlKey, MachineRegistrationRequest
 from people.models import Person
@@ -25,10 +31,10 @@ class MachineRegisterViewTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
         self.assertFalse(response.data["registered"])
-        self.assertTrue(
-            MachineRegistrationRequest.objects.filter(
-                mac_address="aa:bb:cc:dd:ee:ff"
-            ).exists()
+        request = MachineRegistrationRequest.objects.get()
+        self.assertEqual(
+            (request.mac_address, request.hostname, request.ip_address),
+            ("aa:bb:cc:dd:ee:ff", "test", "1.2.3.4"),
         )
 
     def test_does_not_duplicate_pending_registration_requests(self):
@@ -98,6 +104,27 @@ class MachineConnectViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
 
+class RunTimerConfigTests(APITestCase):
+    """Both API versions send the run timer in milliseconds."""
+
+    def test_run_timer(self):
+        for runtimer, expected in (
+            (timedelta(), 0),
+            (timedelta(minutes=5), 300_000),
+            (timedelta(seconds=1, milliseconds=500), 1500),
+            (timedelta(days=1, minutes=5), 86_700_000),
+        ):
+            Machine.objects.all().delete()
+            Machine.objects.create(mac_address="aa:bb:cc:dd:ee:ff", name="test", runtimer=runtimer)
+            for url, param in (
+                (reverse("api:v1:machine_config"), "machine"),
+                (reverse("api:v2:machine_config"), "mac_address"),
+            ):
+                with self.subTest(runtimer=runtimer, url=url):
+                    response = self.client.get(url, {param: "aabbccddeeff"})
+                    self.assertEqual(response.data["runtimer"], expected)
+
+
 class MachineConfigViewTests(APITestCase):
     url = reverse("api:v2:machine_config")
 
@@ -116,6 +143,7 @@ class MachineConfigViewTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["minPower"], 10)
+        self.assertEqual(response.data["runtimer"], 5 * 60 * 1000)
         self.assertNotIn("compartments", response.data)
 
     def test_locker_config_lists_compartments(self):
@@ -181,6 +209,8 @@ class CheckMachineAccessViewV2Tests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["access"], 1)
+        log = AccessLog.objects.get()
+        self.assertEqual((log.type, log.machine, log.token), (LOG_TYPE_ENABLED, self.machine, self.token))
 
     def test_unexpected_error_is_caught_and_logs_unsuccessful(self):
         with patch(
@@ -193,7 +223,11 @@ class CheckMachineAccessViewV2Tests(APITestCase):
             )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(response.data["error"], "Internal error")
-
+        log = AccessLog.objects.get()
+        self.assertEqual(
+            (log.type, log.unsuccessful_reason),
+            (LOG_TYPE_UNSUCCESSFUL, UnsuccessfulReason.INTERNAL_ERROR),
+        )
 
     def test_unknown_token_id_is_saved_as_sent(self):
         self.client.get(
@@ -301,7 +335,7 @@ class MachineDisableViewTests(APITestCase):
 
     def setUp(self):
         self.machine = Machine.objects.create(
-            mac_address="aa:bb:cc:dd:ee:ff", hostname="test", name="test"
+            mac_address="aa:bb:cc:dd:ee:ff", hostname="test", name="test", log_disabled=True
         )
 
     def test_disables_machine(self):
@@ -311,14 +345,17 @@ class MachineDisableViewTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        log = AccessLog.objects.get()
+        self.assertEqual((log.type, log.machine), (LOG_TYPE_DISABLED, self.machine))
 
     def test_disables_compartment_child(self):
-        Machine.objects.create(
+        compartment = Machine.objects.create(
             mac_address="aa:bb:cc:dd:ee:00",
             hostname="child",
             name="child",
             parent=self.machine,
             compartment_id="1",
+            log_disabled=True,
         )
         response = self.client.get(
             self.url,
@@ -330,6 +367,8 @@ class MachineDisableViewTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        log = AccessLog.objects.get()
+        self.assertEqual((log.type, log.machine), (LOG_TYPE_DISABLED, compartment))
 
     def test_unknown_compartment_is_not_found(self):
         response = self.client.get(
@@ -344,8 +383,6 @@ class MachineDisableViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_disable_is_logged_with_token_and_duration(self):
-        self.machine.log_disabled = True
-        self.machine.save()
         person = Person.objects.create(name="Ada", email="ada@example.com")
         token = Token.objects.create(serial="abc", person=person)
         AccessLog.objects.create(

@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from people.forms import PersonForm
+from people.models import Person
 
 
 class PersonFormAutocompleteTests(TestCase):
@@ -45,3 +46,42 @@ class PersonFieldsTests(TestCase):
                 fields = ["name"]
 
         self.assertEqual(NameOnlyForm().fields["name"].widget.attrs["autocomplete"], "off")
+
+
+class PersonPagesTests(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_superuser(email="admin@example.com", password="pass"))
+        self.data = {
+            "name": "Ada", "email": "ada@example.com", "member_id": "7", "language": "de", "notes": "Founder",
+            "is_active": "on",
+        }
+
+    def test_create(self):
+        response = self.client.post(reverse("people:create"), self.data)
+        person = Person.objects.get()
+        self.assertRedirects(response, person.get_absolute_url())
+        self.assertEqual(
+            (person.name, person.email, person.member_id, person.language, person.notes, person.is_active),
+            ("Ada", "ada@example.com", 7, "de", "Founder", True),
+        )
+
+    def test_update(self):
+        person = Person.objects.create(name="Old", email="old@example.com")
+        response = self.client.post(reverse("people:update", args=[person.pk]), {**self.data, "is_active": ""})
+        self.assertRedirects(response, person.get_absolute_url())
+        person.refresh_from_db()
+        self.assertEqual((person.name, person.email, person.is_active), ("Ada", "ada@example.com", False))
+
+    def test_invalid_input_is_not_saved(self):
+        Person.objects.create(name="Taken", email="ada@example.com")
+        for changes, field in (({"name": ""}, "name"), ({"email": "nope"}, "email"), ({}, "email")):
+            response = self.client.post(reverse("people:create"), {**self.data, **changes})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(field, response.context["form"].errors)
+        self.assertEqual(Person.objects.count(), 1)
+
+    def test_delete(self):
+        person = Person.objects.create(name="Old")
+        response = self.client.post(reverse("people:delete", args=[person.pk]))
+        self.assertRedirects(response, reverse("people:list"))
+        self.assertFalse(Person.objects.exists())

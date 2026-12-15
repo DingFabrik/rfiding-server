@@ -477,3 +477,17 @@ class IdFilterTests(ApiTestCase):
             self.assertEqual(self.client.get(url, {"machine": self.machine.pk}).data["count"], 1, url)
             self.assertEqual(self.client.get(url, {"machine": "1 OR 1=1"}).data["count"], 0, url)
         self.assertEqual(self.client.get(f"{API}/qualifications/", {"person": self.person.pk}).data["count"], 2)
+
+
+class BlacklistedTokenTests(ApiTestCase):
+    def test_serial_can_be_blacklisted_only_once(self):
+        self.grant("tokens.add_blacklistedtoken")
+        url = f"{API}/blacklisted-tokens/"
+        response = self.post(url, {"serial": "ABCD"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["serial"], "abcd")
+        for serial in ("abcd", "ABCD"):
+            response = self.post(url, {"serial": serial})
+            self.assertEqual(response.status_code, 400, serial)
+            self.assertIn("serial", response.data)
+        self.assertEqual(BlacklistedToken.objects.count(), 1)

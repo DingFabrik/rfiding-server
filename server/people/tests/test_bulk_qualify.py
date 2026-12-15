@@ -42,11 +42,15 @@ class BulkQualifyServiceTests(TestCase):
         qualifications = bulk_qualify(
             machine=self.machine,
             people=[self.person_a, self.person_b],
-            permission_level="if_space_open",
+            permission_level="always",
+            comment="Briefed together",
         )
         self.assertEqual(len(qualifications), 2)
-        self.assertEqual(
-            Qualification.objects.filter(machine=self.machine).count(), 2
+        self.assertCountEqual(
+            Qualification.objects.filter(machine=self.machine).values_list(
+                "person", "permission_level", "comment"
+            ),
+            [(person.pk, "always", "Briefed together") for person in (self.person_a, self.person_b)],
         )
 
     def test_qualifies_one_person_for_multiple_machines(self):
@@ -63,16 +67,15 @@ class BulkQualifyServiceTests(TestCase):
             Qualification.objects.filter(person=self.person_a).count(), 2
         )
 
-    def test_existing_pair_is_not_duplicated(self):
-        Qualification.objects.create(person=self.person_a, machine=self.machine)
+    def test_existing_pair_is_left_alone(self):
+        Qualification.objects.create(
+            person=self.person_a, machine=self.machine, permission_level="never", comment="Blocked"
+        )
         bulk_qualify(
             machine=self.machine,
             people=[self.person_a],
-            permission_level="if_space_open",
+            permission_level="always",
+            comment="New",
         )
-        self.assertEqual(
-            Qualification.objects.filter(
-                person=self.person_a, machine=self.machine
-            ).count(),
-            1,
-        )
+        qualification = Qualification.objects.get(person=self.person_a, machine=self.machine)
+        self.assertEqual((qualification.permission_level, qualification.comment), ("never", "Blocked"))

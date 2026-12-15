@@ -28,6 +28,13 @@ class MachineQualificationsTableTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Expiration")
 
+    def test_upcoming_expiration_is_highlighted(self):
+        # Within QUALIFICATION_EXPIRY_WARNING_DAYS.
+        Qualification.objects.create(machine=self.machine, person=self.person)
+        for page in ("machines:detail", "machines:qualifications"):
+            response = self.client.get(reverse(page, kwargs={"pk": self.machine.pk}))
+            self.assertContains(response, "text-warning")
+
     def test_far_future_expiration_is_hidden(self):
         self.machine.qualification_expiry_unused_days = 365
         self.machine.save()

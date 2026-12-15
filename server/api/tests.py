@@ -1,5 +1,6 @@
 import secrets
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
@@ -9,6 +10,7 @@ from drf_spectacular.drainage import GENERATOR_STATS
 from oauth2_provider.models import AccessToken
 from rest_framework.test import APIClient
 
+from api.pagination import PageLengthPagination
 from machines.models import Machine, MachineTime
 from people.models import Person
 from tokens.models import Token
@@ -83,7 +85,7 @@ class UserApiPermissionTests(TestCase):
         self.assertTrue(self.user.check_password("new-password"))
 
     def test_change_own_password_requires_old_password(self):
-        for data in ({"password": "new"}, {"old_password": "wrong", "password": "new"}):
+        for data in ({"password": "new-password"}, {"old_password": "wrong", "password": "new-password"}):
             response = self.client.post(
                 f"/api/rest/v1/users/{self.user.pk}/change-password/", data, format="json"
             )
@@ -265,7 +267,8 @@ class PaginationTests(TestCase):
         self.assertEqual(data["count"], 5)
 
     def test_page_size_above_max_is_cut_to_max_not_ignored(self):
-        self.assertEqual(len(self.get(page_size=1000)["results"]), 5)
+        with patch.object(PageLengthPagination, "max_page_size", 3):
+            self.assertEqual(len(self.get(page_size=1000)["results"]), 3)
 
     def test_invalid_page_size_falls_back_to_page_length(self):
         self.assertEqual(len(self.get(page_size="abc")["results"]), 2)

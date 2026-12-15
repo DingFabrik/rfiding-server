@@ -14,5 +14,6 @@ def clear_unknown_tokens():
 
 
 def blacklist_token(serial):
+    serial = serial.lower()
     UnknownToken.objects.filter(serial=serial).delete()
-    return BlacklistedToken.objects.create(serial=serial)
+    return BlacklistedToken.objects.get_or_create(serial=serial)[0]

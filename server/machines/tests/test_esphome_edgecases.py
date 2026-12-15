@@ -687,7 +687,11 @@ class ManagerLogTests(ManagerTestCase):
         self.assertEqual(list(self.manager.log_listeners[1]), [good])
 
     async def test_logs_without_listeners_go_nowhere(self):
-        await self.manager.forward_log(1, 2, "line")
+        other = await self.layer.new_channel()
+        self.manager.log_listeners[2] = {other: 0}
+        with patch.object(self.layer, "send", AsyncMock()) as send:
+            await self.manager.forward_log(1, 2, "line")
+        send.assert_not_awaited()
 
 
 class ManagerStatusTests(ManagerTestCase):

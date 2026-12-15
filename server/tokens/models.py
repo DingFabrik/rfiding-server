@@ -154,6 +154,9 @@ class BlacklistedToken(TimestampedModel):
         verbose_name = _("Blacklisted Token")
         verbose_name_plural = _("Blacklisted Tokens")
         ordering = ["serial"]
+        constraints = [
+            models.UniqueConstraint(fields=["serial"], name="unique_blacklisted_token_serial"),
+        ]
 
 
 channel_layer = get_channel_layer()

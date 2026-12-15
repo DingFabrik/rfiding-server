@@ -298,12 +298,17 @@ class MachineConsumerHostileInputTests(TransactionTestCase):
     async def test_log_consumer_ignores_client_messages(self):
         self.user = await grant(self.user, "view_machine_logs")
         with (
-            patch("machines.consumers.bridge.asubscribe_logs", new_callable=AsyncMock),
+            patch("machines.consumers.bridge.asubscribe_logs", new_callable=AsyncMock) as subscribe,
             patch("machines.consumers.bridge.aunsubscribe_logs", new_callable=AsyncMock),
         ):
             communicator = communicator_for(MachineLogConsumer, self.user, path="logs")
             await communicator.connect()
             for message in ("{broken", "[1]", '{"command": "enable"}'):
                 await communicator.send_to(text_data=message)
-            await communicator.receive_nothing(timeout=0.1)
+            self.assertTrue(await communicator.receive_nothing(timeout=0.1))
+            # Still connected: log lines keep arriving.
+            await get_channel_layer().send(
+                subscribe.await_args.args[1], {"type": "machine.log", "level": 3, "message": "still here"}
+            )
+            self.assertIn("still here", await communicator.receive_from())
             await communicator.disconnect()

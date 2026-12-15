@@ -70,8 +70,10 @@ class ChangelogViewTests(TestCase):
     def test_logged_in_user_sees_dates_in_their_format(self):
         user = RFIDingUser.objects.create_user("reader", password="pw")
         self.client.force_login(user)
-        response = self.client.get(reverse("changelog-detail", args=["1.3"]))
-        self.assertContains(response, 'datetime="2026-01-04"')
+        for date_format, expected in (("d.m.Y", "04.01.2026"), ("m/d/Y", "01/04/2026")):
+            RFIDingUser.objects.filter(pk=user.pk).update(date_format=date_format)
+            response = self.client.get(reverse("changelog-detail", args=["1.3"]))
+            self.assertContains(response, f'<time datetime="2026-01-04">{expected}</time>', html=True)
 
     def test_detail_unknown_version(self):
         response = self.client.get(reverse("changelog-detail", args=["9.9"]))

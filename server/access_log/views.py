@@ -1,6 +1,7 @@
 from typing import Any
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models.query import QuerySet
+from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView, TemplateView
 from django.utils.translation import gettext_lazy as _
 from base.silk import silk_profile
@@ -124,7 +125,7 @@ class AccessLogForTokenView(AccessLogForSubjectView):
         )
 
     def get_subject(self):
-        return Token.objects.get(pk=self.kwargs["token"])
+        return get_object_or_404(Token, pk=self.kwargs["token"])
 
 
 class AccessLogForPersonView(AccessLogForSubjectView):
@@ -138,7 +139,7 @@ class AccessLogForPersonView(AccessLogForSubjectView):
         )
 
     def get_subject(self):
-        return Person.objects.get(pk=self.kwargs["person"])
+        return get_object_or_404(Person, pk=self.kwargs["person"])
 
 
 class AccessLogForMachineView(AccessLogForSubjectView):
@@ -152,7 +153,7 @@ class AccessLogForMachineView(AccessLogForSubjectView):
         )
 
     def get_subject(self):
-        return Machine.objects.get(pk=self.kwargs["machine"])
+        return get_object_or_404(Machine, pk=self.kwargs["machine"])
 
 
 class StatisticsMixin:

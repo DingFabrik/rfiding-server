@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 from channels.testing import WebsocketCommunicator
 from django.core.cache import cache
@@ -90,6 +91,9 @@ class SpaceSecretCheckTests(TestCase):
 
 
 class SpaceSecretConsumerTests(TransactionTestCase):
+    def setUp(self):
+        cache.clear()
+
     async def connect(self):
         communicator = WebsocketCommunicator(
             SpaceStateConsumer.as_asgi(), "/ws/space/status/"
@@ -129,3 +133,61 @@ class SpaceSecretConsumerTests(TransactionTestCase):
         self.assertEqual(response, {"error": "invalid state"})
         self.assertFalse(await SpaceState.objects.aexists())
         await communicator.disconnect()
+
+
+@override_settings(SPACE_STATE_SECRET="test-secret")
+class WebsocketSecretThrottleTests(TransactionTestCase):
+    """Wrong secrets are limited over the websocket like over HTTP, together."""
+
+    def setUp(self):
+        cache.clear()
+
+    async def change_state(self, secret, client="10.0.0.1", headers=()):
+        communicator = WebsocketCommunicator(SpaceStateConsumer.as_asgi(), "/ws/space/status/", headers=list(headers))
+        communicator.scope["client"] = [client, 1234]
+        await communicator.connect()
+        await communicator.receive_from()  # initial state message
+        await communicator.send_to(
+            text_data=json.dumps({"method": "change_state", "secret": secret, "state": "open"})
+        )
+        response = json.loads(await communicator.receive_from())
+        await communicator.disconnect()
+        return response
+
+    async def guess(self, **kwargs):
+        for _ in range(10):
+            self.assertEqual(await self.change_state("wrong", **kwargs), {"error": "invalid secret"})
+
+    async def test_guessing_stops_at_the_limit(self):
+        await self.guess()
+        # Even the right secret is refused now.
+        self.assertEqual(await self.change_state("test-secret"), {"error": "too many attempts"})
+        self.assertFalse(await SpaceState.objects.aexists())
+        # Other clients aren't affected.
+        self.assertEqual(await self.change_state("test-secret", client="10.0.0.2"), {"state": True})
+
+    async def test_limit_is_shared_with_http(self):
+        await self.guess(client="127.0.0.1")  # the test client's address
+        response = await self.async_client.post(
+            reverse("api:v1:space_status"), {"secret": "test-secret", "state": "open"}
+        )
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    async def test_forwarded_address_cannot_be_made_up(self):
+        for i in range(10):
+            await self.change_state("wrong", headers=[(b"x-forwarded-for", f"1.2.3.{i}".encode())])
+        self.assertEqual(await self.change_state("test-secret"), {"error": "too many attempts"})
+
+    async def test_clients_behind_a_proxy_are_told_apart(self):
+        with patch("rest_framework.throttling.api_settings.NUM_PROXIES", 1, create=True):
+            await self.guess(headers=[(b"x-forwarded-for", b"1.2.3.4")])
+            for address, expected in (("1.2.3.4", {"error": "too many attempts"}), ("1.2.3.5", {"state": True})):
+                response = await self.change_state(
+                    "test-secret", headers=[(b"x-forwarded-for", address.encode())]
+                )
+                self.assertEqual(response, expected, address)
+
+    async def test_right_secret_is_not_limited(self):
+        for _ in range(15):
+            self.assertEqual(await self.change_state("test-secret"), {"state": True})
+            await SpaceState.objects.all().adelete()
