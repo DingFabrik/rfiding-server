@@ -1,0 +1,18 @@
+RFIDing 1.0
+===========
+
+*Unreleased*
+
+This is the initial public release of RFIDing.
+
+**Features:**
+
+* Manage machines, tokens and people
+* Individual qualifications per user for fine grained access control
+* Audit log for all actions
+* API to communicate with clients
+* Backend system for controlling if the space is open or not
+* Lockers show whether each compartment is open or closed, live from the device, and compartments can be opened from the **Send Command** menu
+* Locks offer **Unlock** instead of \*Enable\*/\*Disable\*
+* Machines send full tag UIDs. While ``TOKEN_ID_LEGACY_LENGTH`` is set, tokens stored with the 8-character IDs of older firmware still match, and get their full UID on first use
+* Tokens remember the tag type the reader reports and refuse a tag of another type with the same UID

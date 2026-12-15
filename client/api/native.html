@@ -3,9 +3,9 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="RFIDing 1.0" href="../../changes/v1x/v1.0.html"><link rel="prev" title="RFIDing API v1 (Legacy)" href="v1.html">
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Changelog" href="../../changes/index.html"><link rel="prev" title="RFIDing API v1 (Legacy)" href="v1.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>ESPHome native API - RFIDing 1.0-alpha2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
@@ -210,7 +210,10 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Change history</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../changes/v1x/v1.0.html">RFIDing 1.0</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../changes/index.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changes/1.0.html">RFIDing 1.0</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -311,11 +314,18 @@ returns. Pushed after every connect and whenever it changes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">enable</span></code>, <code class="docutils literal notranslate"><span class="pre">disable</span></code>, <code class="docutils literal notranslate"><span class="pre">restart</span></code>, <code class="docutils literal notranslate"><span class="pre">reload_config</span></code></dt><dd><p>Commands sent from the website or <code class="docutils literal notranslate"><span class="pre">/api/v2/machine/control</span></code>. If the
 machine has <code class="docutils literal notranslate"><span class="pre">set_config</span></code>, <em>Reload Config</em> pushes the configuration
-instead of calling <code class="docutils literal notranslate"><span class="pre">reload_config</span></code>.</p>
+instead of calling <code class="docutils literal notranslate"><span class="pre">reload_config</span></code>. A <strong>Lock</strong> only offers <em>Unlock</em>,
+which calls <code class="docutils literal notranslate"><span class="pre">enable</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">open_compartment(compartment:</span> <span class="pre">int)</span></code></dt><dd><p>Lockers only: unlocks one compartment. Only compartments with a numeric
+<strong>Compartment ID</strong> can be opened.</p>
 </dd>
 </dl>
 <p>Entities the server reads: <code class="docutils literal notranslate"><span class="pre">device_state</span></code>, <code class="docutils literal notranslate"><span class="pre">current_power_consumption</span></code>,
-<code class="docutils literal notranslate"><span class="pre">error_message</span></code>, <code class="docutils literal notranslate"><span class="pre">rfiding_challenge</span></code> and <code class="docutils literal notranslate"><span class="pre">rfiding_server_verified</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">error_message</span></code>, <code class="docutils literal notranslate"><span class="pre">rfiding_challenge</span></code> and <code class="docutils literal notranslate"><span class="pre">rfiding_server_verified</span></code>.
+Lockers also report a binary sensor named <code class="docutils literal notranslate"><span class="pre">Compartment</span> <span class="pre">NN</span> <span class="pre">Locked</span></code> per
+compartment (<code class="docutils literal notranslate"><span class="pre">compartment_01_locked</span></code> for compartment <code class="docutils literal notranslate"><span class="pre">1</span></code>), shown as
+open or closed in the locker’s compartment table.</p>
 </section>
 <section id="requests-from-the-machine">
 <h2>Requests from the machine<a class="headerlink" href="#requests-from-the-machine" title="Link to this heading">¶</a></h2>
@@ -323,7 +333,12 @@ instead of calling <code class="docutils literal notranslate"><span class="pre">
 calls with <code class="docutils literal notranslate"><span class="pre">capture_response:</span> <span class="pre">true</span></code> with a JSON object. All values in
 <code class="docutils literal notranslate"><span class="pre">data</span></code> are strings.</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">rfiding.check_access</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: <code class="docutils literal notranslate"><span class="pre">token</span></code>, optional <code class="docutils literal notranslate"><span class="pre">compartment</span></code>.
+<dt><code class="docutils literal notranslate"><span class="pre">rfiding.check_access</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: <code class="docutils literal notranslate"><span class="pre">token</span></code>, optional <code class="docutils literal notranslate"><span class="pre">compartment</span></code> and <code class="docutils literal notranslate"><span class="pre">tag_type</span></code>. <code class="docutils literal notranslate"><span class="pre">token</span></code> is
+the full tag UID; while <code class="docutils literal notranslate"><span class="pre">TOKEN_ID_LEGACY_LENGTH</span></code> is set, the first 8
+characters that old firmware sends still match. <code class="docutils literal notranslate"><span class="pre">tag_type</span></code> (e.g.
+<code class="docutils literal notranslate"><span class="pre">mifare_classic</span></code>) is stored on the token’s first check that sends it, and
+a tag reported as another type is denied. The HTTP API takes it as
+<code class="docutils literal notranslate"><span class="pre">tagType</span></code>.
 Response: <code class="docutils literal notranslate"><span class="pre">{&quot;access&quot;:</span> <span class="pre">true,</span> <span class="pre">&quot;workingtime&quot;:</span> <span class="pre">3600,</span> <span class="pre">&quot;end_time&quot;:</span> <span class="pre">&quot;23:59:59&quot;}</span></code>
 or <code class="docutils literal notranslate"><span class="pre">{&quot;access&quot;:</span> <span class="pre">false,</span> <span class="pre">&quot;error&quot;:</span> <span class="pre">&quot;No</span> <span class="pre">Access!&quot;}</span></code>. A denied access is a
 successful call; <code class="docutils literal notranslate"><span class="pre">on_error</span></code> only runs if the request itself failed.</p>
@@ -369,12 +384,12 @@ HTTP otherwise:</p>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="../../changes/v1x/v1.0.html">
+          <a class="next-page" href="../../changes/index.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">RFIDing 1.0</div>
+                <div class="title">Changelog</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>

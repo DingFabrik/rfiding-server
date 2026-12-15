@@ -77,10 +77,18 @@ The server calls these ``api: actions:`` on the machine:
 ``enable``, ``disable``, ``restart``, ``reload_config``
    Commands sent from the website or ``/api/v2/machine/control``. If the
    machine has ``set_config``, *Reload Config* pushes the configuration
-   instead of calling ``reload_config``.
+   instead of calling ``reload_config``. A **Lock** only offers *Unlock*,
+   which calls ``enable``.
+
+``open_compartment(compartment: int)``
+   Lockers only: unlocks one compartment. Only compartments with a numeric
+   **Compartment ID** can be opened.
 
 Entities the server reads: ``device_state``, ``current_power_consumption``,
 ``error_message``, ``rfiding_challenge`` and ``rfiding_server_verified``.
+Lockers also report a binary sensor named ``Compartment NN Locked`` per
+compartment (``compartment_01_locked`` for compartment ``1``), shown as
+open or closed in the locker's compartment table.
 
 Requests from the machine
 -------------------------
@@ -90,7 +98,12 @@ calls with ``capture_response: true`` with a JSON object. All values in
 ``data`` are strings.
 
 ``rfiding.check_access``
-   ``data``: ``token``, optional ``compartment``.
+   ``data``: ``token``, optional ``compartment`` and ``tag_type``. ``token`` is
+   the full tag UID; while ``TOKEN_ID_LEGACY_LENGTH`` is set, the first 8
+   characters that old firmware sends still match. ``tag_type`` (e.g.
+   ``mifare_classic``) is stored on the token's first check that sends it, and
+   a tag reported as another type is denied. The HTTP API takes it as
+   ``tagType``.
    Response: ``{"access": true, "workingtime": 3600, "end_time": "23:59:59"}``
    or ``{"access": false, "error": "No Access!"}``. A denied access is a
    successful call; ``on_error`` only runs if the request itself failed.
