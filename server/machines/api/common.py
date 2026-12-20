@@ -211,6 +211,9 @@ def check_access(machine, tokenID, compartmentID=None, tag_type=None):
             ) from None
     if checked_machine.type == "lock_group":
         raise AccessDenied("Machine is a lock group", UnsuccessfulReason.LOCK_GROUP)
+    if checked_machine.type == Machine.MachineType.SECONDARY:
+        # Secondary machines are switched by their buttons or their primary machines.
+        raise AccessDenied("Machine is a secondary machine", UnsuccessfulReason.SECONDARY)
     if not checked_machine.allowed_on_holidays and is_today_holiday():
         raise AccessDenied(
             "Machine is restricted on holidays", UnsuccessfulReason.HOLIDAY

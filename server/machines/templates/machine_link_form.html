@@ -1,0 +1,20 @@
+{% extends base_template %}
+{% load i18n %}
+{% load crispy_forms_tags %}
+
+{% block title %}
+  {% with secondary=form.instance.secondary_machine %}
+    {% blocktrans %}Link a primary machine to <span class="text-primary">{{ secondary }}</span>{% endblocktrans %}
+  {% endwith %}
+{% endblock %}
+
+{% block content %}
+<form action="{{ request.path }}" method="post">
+  {% csrf_token %}
+  {{ form|crispy }}
+  <div class="flex items-center gap-2 mb-3">
+    <button class="btn btn-primary flex-1" type="submit">{% trans "Save" %}</button>
+    <button type="button" class="btn" data-modal-close>{% trans "Cancel" %}</button>
+  </div>
+</form>
+{% endblock %}

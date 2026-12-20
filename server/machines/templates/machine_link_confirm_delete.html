@@ -1,0 +1,33 @@
+{% extends base_template %}
+{% load i18n %}
+
+{% block notitle %}
+{% endblock %}
+
+{% block content %}
+  <div role="alert" class="alert alert-error">
+    <i data-lucide="triangle-alert" class="w-5 h-5"></i>
+    {% with primary=object.primary_machine secondary=object.secondary_machine %}
+      <h3 class="font-bold">{% blocktrans %}Unlink <b>{{ primary }}</b> from <b>{{ secondary }}</b>?{% endblocktrans %}</h3>
+    {% endwith %}
+  </div>
+  {% if not is_partial %}
+    <form action="" method="post" class="mt-4">
+      {% csrf_token %}
+      <div class="flex justify-end gap-2">
+        <a href="{{ object.secondary_machine.get_absolute_url }}" class="btn">{% trans 'No' %}</a>
+        <input type="submit" value="{% trans 'Unlink' %}" class="btn btn-error" />
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}
+
+{% block buttons %}
+  <div class="modal-action">
+    <button type="button" class="btn" data-modal-close>{% trans 'No' %}</button>
+    <form action="{{ request.path }}" method="post">
+      {% csrf_token %}
+      <input type="submit" value="{% trans 'Unlink' %}" class="btn btn-error" />
+    </form>
+  </div>
+{% endblock %}

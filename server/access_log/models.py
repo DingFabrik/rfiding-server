@@ -27,6 +27,7 @@ class UnsuccessfulReason(models.TextChoices):
     INACTIVE_TOKEN = "inactive_token", _("Inactive token")
     UNKNOWN_COMPARTMENT = "unknown_compartment", _("Unknown compartment")
     LOCK_GROUP = "lock_group", _("Machine is a lock group")
+    SECONDARY = "secondary", _("Machine is a secondary machine")
     HOLIDAY = "holiday", _("Restricted on holidays")
     OUTSIDE_HOURS = "outside_hours", _("Outside of allowed times")
     NOT_QUALIFIED = "not_qualified", _("Not qualified")

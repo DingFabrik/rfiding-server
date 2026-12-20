@@ -50,6 +50,8 @@ class MachineSettings:
     mac_address: str | None
     api_key: str | None
     config: dict
+    # (secondary pk, MachineConnection.Mode, off delay in seconds) of a primary machine.
+    links: tuple = ()
 
     @property
     def connection_params(self):
@@ -122,8 +124,14 @@ class DeviceConnection:
             # The firmware numbers compartments, so only numeric IDs can be opened.
             "compartments": [
                 {**compartment, "locked": self._compartment_locked(compartment["id"])}
-                for compartment in self.settings.config.get("compartments", [])
-                if parse_id(compartment["id"]) is not None
+                for compartment in sorted(
+                    (
+                        c
+                        for c in self.settings.config.get("compartments", [])
+                        if parse_id(c["id"]) is not None
+                    ),
+                    key=lambda c: int(c["id"]),
+                )
             ],
         }
 
@@ -161,6 +169,7 @@ class DeviceConnection:
     async def _on_disconnect(self, expected_disconnect):
         logger.info("Disconnected from %s (expected: %s)", self, expected_disconnect)
         self._reset()
+        self.manager.device_state_changed(self)
         await self.manager.publish_status(self)
 
     def _reset(self):
@@ -190,6 +199,8 @@ class DeviceConnection:
         if object_id in self.states and self.states[object_id] == value:
             return
         self.states[object_id] = value
+        if object_id == protocol.ENTITY_DEVICE_STATE:
+            self.manager.device_state_changed(self)
         if object_id == protocol.ENTITY_SERVER_VERIFIED:
             self.verified = bool(value)
         if object_id in (protocol.ENTITY_CHALLENGE, protocol.ENTITY_SERVER_VERIFIED):

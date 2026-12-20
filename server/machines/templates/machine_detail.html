@@ -58,7 +58,9 @@
           {% trans 'Access control' %}
         </div>
         <div class="stat-value text-lg">
-          {% if object.needs_qualification %}
+          {% if object.type == 'secondary' %}
+            {% blocktrans count counter=links|length %}{{ counter }} linked machine{% plural %}{{ counter }} linked machines{% endblocktrans %}
+          {% elif object.needs_qualification %}
             {% blocktrans count counter=qualifications_count %}{{ counter }} person qualified{% plural %}{{ counter }} people qualified{% endblocktrans %}
           {% else %}
             {% trans 'Permission level' %}: {{ object.get_permission_level_display }}
@@ -92,7 +94,19 @@
       <div role="tablist" class="tabs tabs-box">
         <button role="tab" class="tab tab-active" id="overview-tab" data-tabs-target="#overview-tab-pane" aria-selected="true"><i data-lucide="shield-check" class="w-4 h-4 mr-1"></i>{% trans 'Overview' %}</button>
         <div class="tab-content grid grid-cols-12 gap-2" role="tabpanel" id="overview-tab-pane" aria-labelledby="overview-tab">
-          {% if machine.needs_qualification %}
+          {% if machine.type == 'secondary' %}
+            <div class="col-span-12 lg:col-span-9">
+              <div class="bg-base-100 border-neutral/10 border rounded-box pt-4">
+                <div class="flex justify-between items-center mx-4 mb-2">
+                  <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50">{% trans 'Linked Primary Machines' %}</h2>
+                  {% if can_edit %}
+                    <a class="btn btn-primary btn-sm" href="{% url 'machines:add-link' machine.pk %}" data-modal-target="hx_modal" hx-get="{% url 'machines:add-link' machine.pk %}" hx-target="#hx_modal" hx-trigger="click"><i data-lucide="link" class="w-4 h-4"></i>{% trans 'Link Machine' %}</a>
+                  {% endif %}
+                </div>
+                {% include 'machine_links_table.html' %}
+              </div>
+            </div>
+          {% elif machine.needs_qualification %}
             <div class="col-span-12 lg:col-span-9">
               <div class="bg-base-100 border-neutral/10 border rounded-box pt-4">
                 <div class="flex justify-between items-center mx-4">
@@ -135,6 +149,12 @@
             </div>
           </div>
         </div>
+        {% if machine.type == 'primary' %}
+          <button role="tab" class="tab" id="links-tab" data-tabs-target="#links-tab-pane" aria-selected="false"><i data-lucide="link" class="w-4 h-4 mr-1"></i>{% trans 'Linked Machines' %}<span class="ml-1">({{ links|length }})</span></button>
+          <div class="tab-content bg-base-100 border-neutral/10" role="tabpanel" id="links-tab-pane" aria-labelledby="links-tab">
+            {% include 'machine_links_table.html' %}
+          </div>
+        {% endif %}
         {% if perms.access_log.view_accesslog %}
           <a href="{% url 'access_log:for-machine' object.pk %}" role="tab" class="tab" id="accesslog-tab" hx-get="{% url 'access_log:for-machine' object.pk %}" hx-target="#accesslog-tab-pane" data-tabs-target="#accesslog-tab-pane" aria-selected="false"><i data-lucide="list" class="w-4 h-4 mr-1"></i>{% trans 'Access Log' %}</a>
           <div class="tab-content bg-base-100 border-neutral/10" role="tabpanel" id="accesslog-tab-pane" aria-labelledby="accesslog-tab">
@@ -174,12 +194,12 @@
             <table class="table">
               <thead>
                 <tr>
+                  <th>
+                    {% trans 'Compartment ID' %}
+                  </th>
                   <th class="w-10"></th>
                   <th>
                     {% trans 'Name' %}
-                  </th>
-                  <th>
-                    {% trans 'Compartment ID' %}
                   </th>
                   <th>
                     {% trans 'State' %}
@@ -198,13 +218,13 @@
               <tbody>
                 {% for child in compartments %}
                   <tr>
+                    <td class="font-mono">{{ child.compartment_id|default:'--' }}</td>
                     <td>
                       {% include 'snippets/machine_type_badge.html' with machine=child %}
                     </td>
                     <td>
                       <a class="link-hover link-primary" href="{% url 'machines:detail' child.pk %}">{{ child.name }}</a>
                     </td>
-                    <td class="font-mono">{{ child.compartment_id|default:'--' }}</td>
                     <td>{% include 'snippets/machine_state_label.html' with object=child %}</td>
                     <td><span id="compartment_state_{{ child.compartment_id }}" class="text-base-content/60">--</span></td>
                     <td>
@@ -216,7 +236,7 @@
                     </td>
                     <td class="tabular-nums">
                       {% if child.last_opened %}
-                        {% include 'snippets/timestamp.html' with timestamp=child.last_opened %}
+                        {% include 'snippets/timestamp.html' with timestamp=child.last_opened tooltip_position="tooltip-left" %}
                       {% else %}
                         <span class="text-base-content/60">{% trans 'Never' %}</span>
                       {% endif %}

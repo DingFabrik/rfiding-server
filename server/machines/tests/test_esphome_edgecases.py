@@ -152,6 +152,13 @@ class ConnectionLifecycleTests(ConnectionTestCase):
 
 
 class ConnectionStateTests(ConnectionTestCase):
+    async def test_device_state_changes_reach_the_linked_machines(self):
+        connection = await self.connect()
+        connection._on_state(state(1, "enabled"))
+        self.manager.device_state_changed.assert_called_once_with(connection)
+        await connection._on_disconnect(False)
+        self.assertEqual(self.manager.device_state_changed.call_count, 2)
+
     async def test_unknown_entities_are_ignored(self):
         connection = await self.connect()
         connection._on_state(state(99, "whatever"))
@@ -211,6 +218,11 @@ class ConnectionStateTests(ConnectionTestCase):
         config = {"compartments": [{"id": "1", "name": "a"}, {"id": "²", "name": "b"}, {"id": "x", "name": "c"}]}
         connection = await self.connect(make_settings(config=config))
         self.assertEqual([c["id"] for c in connection.status()["compartments"]], ["1"])
+
+    async def test_status_sorts_compartments_by_number(self):
+        config = {"compartments": [{"id": "10", "name": "a"}, {"id": "2", "name": "b"}, {"id": "1", "name": "c"}]}
+        connection = await self.connect(make_settings(config=config))
+        self.assertEqual([c["id"] for c in connection.status()["compartments"]], ["1", "2", "10"])
 
     async def test_status_without_compartments(self):
         connection = await self.connect(make_settings(config={}))

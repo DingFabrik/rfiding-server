@@ -53,6 +53,9 @@ urlpatterns = [
         views.MachinePopoverView.as_view(),
         name="popover",
     ),
+    path("<int:pk>/links/add", views.MachineLinkCreateView.as_view(), name="add-link"),
+    path("<int:pk>/links/<int:link>/edit", views.MachineLinkUpdateView.as_view(), name="edit-link"),
+    path("<int:pk>/links/<int:link>/delete", views.MachineLinkDeleteView.as_view(), name="delete-link"),
     path(
         "<int:pk>/comments/add",
         views.MachineCommentCreateView.as_view(),

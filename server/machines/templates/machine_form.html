@@ -323,6 +323,8 @@
       const isCompartment = type === "compartment";
       const isLockGroup = type === "lock_group";
       const isLock = isLockGroup || isCompartment || type === "lock";
+      // Secondary machines are switched by their buttons and their linked primary machines.
+      const isSecondary = type === "secondary";
       if (typeHelpText && typeHelpTexts[type]) {
         typeHelpText.textContent = typeHelpTexts[type];
       }
@@ -336,11 +338,11 @@
       logEnabledLabel.textContent = isLock ? "{% trans 'Log unlocks' %}" : defaultLogEnabledLabel;
 
       // Compartments are driven by their locker's device, lockers have no access control
-      // of their own, and locks only open briefly instead of running a session.
+      // of their own (nor do secondary machines), and locks only open briefly instead of running a session.
       const hiddenSections = {
         device: isCompartment,
-        access: isLockGroup,
-        schedule: isLockGroup,
+        access: isLockGroup || isSecondary,
+        schedule: isLockGroup || isSecondary,
         session: isLock,
       };
       Object.entries(hiddenSections).forEach(([section, hidden]) => {

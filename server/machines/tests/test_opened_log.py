@@ -51,11 +51,6 @@ class AccessLogTypeTests(TestCase):
         self.check(machine)
         self.assertEqual(self.logged_types(machine), [LOG_TYPE_ENABLED])
 
-    def test_secondary_machine_logs_enabled(self):
-        machine = self.machine(Machine.MachineType.SECONDARY)
-        self.check(machine)
-        self.assertEqual(self.logged_types(machine), [LOG_TYPE_ENABLED])
-
     def test_lock_logs_opened(self):
         lock = self.machine(Machine.MachineType.LOCK)
         self.check(lock)

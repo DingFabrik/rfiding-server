@@ -405,17 +405,43 @@ class MachineControlKey(TimestampedModel):
 
 
 class MachineConnection(TimestampedModel):
+    class Mode(models.TextChoices):
+        ENABLED = "enabled", _("While the primary machine is unlocked")
+        ACTIVE = "active", _("While the primary machine is active")
+        ACTIVE_UNTIL_LOCKED = "active_until_locked", _(
+            "When the primary machine becomes active, until it is locked"
+        )
+
     primary_machine = models.ForeignKey(
         Machine, on_delete=models.CASCADE, related_name="as_primary_machine", verbose_name=_("Primary Machine")
     )
     secondary_machine = models.ForeignKey(
         Machine, on_delete=models.CASCADE, related_name="as_secondary_machine", verbose_name=_("Secondary Machine")
     )
+    mode = models.CharField(
+        max_length=20,
+        choices=Mode.choices,
+        default=Mode.ENABLED,
+        verbose_name=_("Switch on"),
+        help_text=_("When the secondary machine is switched on and off with the primary machine."),
+    )
+    off_delay = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_("Off Delay"),
+        help_text=_("Seconds the secondary machine keeps running after the primary machine released it."),
+    )
 
     class Meta:
         verbose_name = _("Machine Connection")
         verbose_name_plural = _("Machine Connections")
         ordering = ["-created"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["primary_machine", "secondary_machine"],
+                name="unique_machine_connection",
+                violation_error_message=_("These machines are already linked."),
+            ),
+        ]
 
     def __str__(self):
         return f"{self.primary_machine} -> {self.secondary_machine}"

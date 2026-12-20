@@ -13,11 +13,12 @@ from django.db.models import Prefetch
 from base.build import running_version
 
 from machines.api.common import configured_compartments, machine_config
-from machines.models import Machine
+from machines.models import Machine, MachineConnection
 
 from . import protocol
 from .bridge import DISCONNECTED_STATUS
 from .connection import CommandError, DeviceConnection, MachineSettings
+from .links import LinkController
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,10 @@ def machine_settings(machine):
         mac_address=machine.mac_address,
         api_key=machine.api_key or None,
         config=dict(machine_config(machine)),
+        links=tuple(
+            (link.secondary_machine_id, link.mode, link.off_delay)
+            for link in machine.as_primary_machine.all()
+        ),
     )
 
 
@@ -60,7 +65,17 @@ def load_machine_settings(machine_pk=None):
                 "children",
                 queryset=configured_compartments(Machine.objects.all()),
                 to_attr="prefetched_compartments",
-            )
+            ),
+            # A machine whose type changed keeps its links in the database, unshown.
+            Prefetch(
+                "as_primary_machine",
+                queryset=MachineConnection.objects.filter(
+                    primary_machine__type=Machine.MachineType.PRIMARY,
+                    secondary_machine__type=Machine.MachineType.SECONDARY,
+                    # Never start a machine that is being worked on.
+                    secondary_machine__state=Machine.MachineStatus.ACTIVE,
+                ),
+            ),
         )
         if machine_pk is not None:
             machines = machines.filter(pk=machine_pk)
@@ -79,6 +94,7 @@ class DeviceManager:
         self.channel = None
         self._tasks = set()
         self._sync_lock = asyncio.Lock()
+        self.links = LinkController(self)
 
     async def run(self):
         if self.layer is None:
@@ -128,6 +144,8 @@ class DeviceManager:
                 connection.settings = settings
                 if old.config != settings.config:
                     self._spawn(connection.push_config())
+                if old.links != settings.links:
+                    self.device_state_changed(connection)
                 return
             await self._remove(settings.pk)
         connection = DeviceConnection(settings, self)
@@ -141,6 +159,8 @@ class DeviceManager:
             return
         logger.info("No longer managing %s", connection)
         await connection.stop()
+        # Releases the secondary machines this machine had switched on.
+        self.device_state_changed(connection)
         await self.publish_status(connection)
 
     async def _maintenance_loop(self):
@@ -245,6 +265,9 @@ class DeviceManager:
                 connection.set_log_streaming(False)
 
     # Called by the connections
+
+    def device_state_changed(self, connection):
+        self._spawn(self.links.state_changed(connection))
 
     def has_log_listeners(self, pk):
         return bool(self.log_listeners.get(pk))

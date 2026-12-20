@@ -6,7 +6,7 @@ from django.urls import NoReverseMatch, URLResolver, get_resolver, reverse
 
 from holidays.models import Holiday
 from locations.models import Location
-from machines.models import Machine, MachineRegistrationRequest
+from machines.models import Machine, MachineConnection, MachineRegistrationRequest
 from people.models import Person, Qualification
 from tokens.models import BlacklistedToken, Token, TokenType
 from users.models import RFIDingUser
@@ -44,6 +44,9 @@ PAGE_PERMISSIONS = {
     "machines:delete-request": ["machines.delete_machineregistrationrequest"],
     "machines:popover": ["machines.view_machine"],
     "machines:add-comment": ["machines.comment_machine"],
+    "machines:add-link": ["machines.change_machine"],
+    "machines:edit-link": ["machines.change_machine"],
+    "machines:delete-link": ["machines.change_machine"],
     "people:list": ["people.view_person"],
     "people:detail": ["people.view_person"],
     "people:create": ["people.add_person"],
@@ -124,12 +127,22 @@ class PagePermissionTests(TestCase):
         token = Token.objects.create(serial="ab", person=person)
         qualification = Qualification.objects.create(person=person, machine=machine)
         machine_page = {"pk": machine.pk}
+        secondary = Machine.objects.create(name="Vacuum", type=Machine.MachineType.SECONDARY)
+        link = {
+            "pk": secondary.pk,
+            "link": MachineConnection.objects.create(
+                primary_machine=machine, secondary_machine=secondary
+            ).pk,
+        }
         person_page = {"pk": person.pk}
         cls.kwargs = {
             "access_log:for-token": {"token": token.pk},
             "access_log:for-person": {"person": person.pk},
             "access_log:for-machine": {"machine": machine.pk},
             "machines:autocomplete-qualifyable": {"person": person.pk},
+            "machines:add-link": {"pk": secondary.pk},
+            "machines:edit-link": link,
+            "machines:delete-link": link,
             "machines:delete-request": {
                 "pk": MachineRegistrationRequest.objects.create(
                     mac_address="11:22:33:44:55:66", hostname="new", ip_address="10.0.0.1"

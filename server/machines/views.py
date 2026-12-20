@@ -24,8 +24,8 @@ from comments.forms import CommentForm
 from comments.services import comments_for
 from comments.views import CommentCreateView
 from .availability import get_availability, get_usage_rows, weekday_name
-from .models import Machine, MachineRegistrationRequest, MachineTime
-from .forms import MachineForm, MachineTimeFormset
+from .models import Machine, MachineConnection, MachineRegistrationRequest, MachineTime
+from .forms import MachineForm, MachineLinkForm, MachineTimeFormset
 from people.models import Qualification, Person
 from people.forms import BulkQualifyForm
 from people.services import bulk_qualify
@@ -157,6 +157,12 @@ class MachineDetailView(TitleMixin, PermissionRequiredMixin, DetailView):
             )
             context["qualifications"] = qualifications_paginator.get_page(1)
             context["qualifications_count"] = qualifications_paginator.count
+        if self.object.type == Machine.MachineType.SECONDARY:
+            links = self.object.as_secondary_machine.select_related("primary_machine")
+            context["links"] = [(link, link.primary_machine) for link in links]
+        elif self.object.type == Machine.MachineType.PRIMARY:
+            links = self.object.as_primary_machine.select_related("secondary_machine")
+            context["links"] = [(link, link.secondary_machine) for link in links]
         if self.object.type == Machine.MachineType.LOCK_GROUP:
             compartments = self.object.children.annotate(
                 last_opened=Max(
@@ -496,3 +502,49 @@ class MachineRegistrationRequestDeleteView(
 class MachineCommentCreateView(CommentCreateView):
     permission_required = "machines.comment_machine"
     content_model = Machine
+
+class MachineLinkMixin(TitleMixin, PartialMixin, PermissionRequiredMixin):
+    permission_required = "machines.change_machine"
+
+    model = MachineConnection
+    full_base_template = "base_slim.html"
+    partial_base_template = "partial_base_modal.html"
+
+    def get_object(self, queryset=None):
+        return get_object_or_404(
+            MachineConnection.objects.select_related("primary_machine", "secondary_machine"),
+            secondary_machine=self.kwargs["pk"],
+            pk=self.kwargs["link"],
+        )
+
+    def get_success_url(self):
+        return reverse("machines:detail", kwargs={"pk": self.kwargs["pk"]})
+
+
+class MachineLinkCreateView(MachineLinkMixin, CreateView):
+    form_class = MachineLinkForm
+    template_name = "machine_link_form.html"
+
+    def get_title(self):
+        return _("Link Machine")
+
+    def get_form_kwargs(self):
+        secondary = get_object_or_404(
+            Machine, pk=self.kwargs["pk"], type=Machine.MachineType.SECONDARY
+        )
+        return {**super().get_form_kwargs(), "instance": MachineConnection(secondary_machine=secondary)}
+
+
+class MachineLinkUpdateView(MachineLinkMixin, UpdateView):
+    form_class = MachineLinkForm
+    template_name = "machine_link_form.html"
+
+    def get_title(self):
+        return _("Edit Link")
+
+
+class MachineLinkDeleteView(MachineLinkMixin, DeleteView):
+    template_name = "machine_link_confirm_delete.html"
+
+    def get_title(self):
+        return _("Remove Link")

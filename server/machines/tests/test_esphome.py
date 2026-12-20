@@ -575,6 +575,15 @@ class DeviceManagerTests(TestCase):
         connection.stop.assert_not_awaited()
         connection.push_config.assert_awaited_once()
 
+    async def test_changed_links_are_re_evaluated(self):
+        await self.manager.sync()
+        connection = self.manager.connections[1]
+        self.manager.links.state_changed = AsyncMock()
+        self.settings[1] = make_settings(1, links=((2, "enabled", 0),))
+        await self.manager.sync(1)
+        await self.settle()
+        self.manager.links.state_changed.assert_awaited_once_with(connection)
+
     async def test_changed_api_key_reconnects(self):
         await self.manager.sync()
         old = self.manager.connections[1]

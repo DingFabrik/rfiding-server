@@ -2,7 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from .utils import DAY_CHOICES
-from .models import Machine, MachineTime
+from .models import Machine, MachineConnection, MachineTime
 
 
 class MachineForm(forms.ModelForm):
@@ -73,3 +73,21 @@ class ConfigureMachineTimeForm(forms.ModelForm):
 MachineTimeFormset = forms.modelformset_factory(
     MachineTime, extra=0, max_num=7, can_delete=True, form=ConfigureMachineTimeForm
 )
+
+
+class MachineLinkForm(forms.ModelForm):
+    """Links a primary machine to the secondary machine of the form's instance."""
+
+    class Meta:
+        model = MachineConnection
+        fields = ["primary_machine", "mode", "off_delay"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["primary_machine"]
+        if self.instance.pk:
+            field.disabled = True
+        else:
+            field.queryset = Machine.objects.filter(type=Machine.MachineType.PRIMARY).exclude(
+                as_primary_machine__secondary_machine=self.instance.secondary_machine
+            )

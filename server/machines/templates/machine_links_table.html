@@ -1,0 +1,40 @@
+{% load i18n %}
+{# Links of a secondary machine (to its primaries) or of a primary machine (to its secondaries). #}
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>{% if machine.type == 'secondary' %}{% trans 'Primary Machine' %}{% else %}{% trans 'Secondary Machine' %}{% endif %}</th>
+        <th>{% trans 'Switch on' %}</th>
+        <th>{% trans 'Off Delay' %}</th>
+        {% if can_edit and machine.type == 'secondary' %}<th class="w-20"></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for link, other in links %}
+      <tr>
+        <td>
+          {% include 'cells/machine.html' with machine=other %}
+          {% if not other.has_api or not machine.has_api %}
+            <span class="tooltip" data-tip="{% trans 'Machines are only switched together when both are connected over the native API.' %}">
+              <i data-lucide="triangle-alert" class="w-4 h-4 text-warning" aria-label="{% trans 'Not switched automatically' %}"></i>
+            </span>
+          {% endif %}
+        </td>
+        <td>{{ link.get_mode_display }}</td>
+        <td class="tabular-nums">{% blocktrans count seconds=link.off_delay %}{{ seconds }} second{% plural %}{{ seconds }} seconds{% endblocktrans %}</td>
+        {% if can_edit and machine.type == 'secondary' %}
+          <td class="text-right">
+            <a href="{% url 'machines:edit-link' machine.pk link.pk %}" class="tooltip" data-tip="{% trans 'Edit' %}" data-modal-target="hx_modal" hx-get="{% url 'machines:edit-link' machine.pk link.pk %}" hx-target="#hx_modal" hx-trigger="click"><i data-lucide="square-pen" class="w-4 h-4 me-1"></i></a>
+            <a href="{% url 'machines:delete-link' machine.pk link.pk %}" class="tooltip" data-tip="{% trans 'Unlink' %}" data-modal-target="hx_modal" hx-get="{% url 'machines:delete-link' machine.pk link.pk %}" hx-target="#hx_modal" hx-trigger="click"><i data-lucide="unlink" class="w-4 h-4 text-error"></i></a>
+          </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+        <tr>
+          <td colspan="4" class="text-base-content/60 text-sm">{% trans 'No linked machines yet.' %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
