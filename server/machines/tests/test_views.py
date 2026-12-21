@@ -208,6 +208,22 @@ class MachineDetailViewTests(TestCase):
         response = self.client.get(reverse("machines:detail", kwargs={"pk": self.machine.pk}))
         self.assertEqual(response.context["qualifications_count"], 1)
 
+    def test_qualifications_pagination_swaps_only_the_table(self):
+        self.user.page_length = 1
+        self.user.save()
+        self.client.force_login(self.user)
+        for i in range(2):
+            person = Person.objects.create(name=f"p{i}", email=f"p{i}@example.com")
+            Qualification.objects.create(person=person, machine=self.machine)
+        response = self.client.get(reverse("machines:detail", kwargs={"pk": self.machine.pk}))
+        list_url = reverse("machines:qualifications", kwargs={"pk": self.machine.pk})
+        self.assertContains(response, f'href="{list_url}?page=2"')
+        self.assertContains(response, 'hx-select="#qualifications_container" hx-swap="outerHTML"')
+
+        page = self.client.get(list_url, {"page": 2}, headers={"HX-Request": "true"})
+        self.assertContains(page, 'id="qualifications_container"', count=1)
+        self.assertContains(page, f'href="{list_url}?page=1"')
+
     def test_public_detail_shows_instructors_when_needed(self):
         person = Person.objects.create(name="Instructor", email="i@example.com")
         Qualification.objects.create(

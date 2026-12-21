@@ -8,19 +8,17 @@
         <span class="font-medium truncate text-right"><a class="link-hover" href="{% url 'machines:detail' object.parent.pk %}">{{ object.parent }}</a></span>
       </li>
     {% endif %}
+    {% if object.type != 'compartment' %}
     <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
       <span class="text-base-content/60">{% trans 'Location' %}</span>
       <span class="font-medium truncate text-right">
         {% if object.location %}
           <a class="link-hover" href="{% url 'locations:detail' object.location.pk %}">{{ object.location }}</a>
-        {% elif object.parent.location %}
-          <a class="link-hover" href="{% url 'locations:detail' object.parent.location.pk %}">{{ object.parent.location }}</a>
         {% else %}
           &ndash;&ndash;
         {% endif %}
       </span>
     </li>
-    {% if object.type != 'compartment' %}
       <li class="list-row items-center px-0 py-1.5 border-b border-base-200">
         <span class="text-base-content/60">{% trans 'Firmware Version' %}</span>
         <span class="font-medium font-mono text-xs truncate text-right">{{ object.firmware_version|default:'--' }}</span>

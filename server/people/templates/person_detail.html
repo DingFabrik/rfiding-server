@@ -53,7 +53,7 @@
                 {% endif %}
               </div>
             </div>
-            {% include 'qualifications_table.html' with is_partial=True subject='person' %}
+            {% url 'people:qualifications' person.pk as qualifications_url %}{% include 'qualifications_table.html' with is_partial=True subject='person' page_path=qualifications_url %}
           </div>
         </div>
         <div class="flex flex-col col-span-12 lg:col-span-3 gap-2">

@@ -99,7 +99,7 @@ class UserDateTests(TestCase):
         for display, text, tip in (("relative", relative, absolute), ("absolute", absolute, relative)):
             user.date_display = display
             html = render_to_string("snippets/timestamp.html", {"timestamp": moment, "user": user})
-            self.assertInHTML(f'<span class="tooltip" data-tip="{tip}">{text}</span>', html)
+            self.assertInHTML(f'<span class="tooltip tooltip-right" data-tip="{tip}">{text}</span>', html)
 
     def test_format_is_looked_up_once_per_page(self):
         context = {}

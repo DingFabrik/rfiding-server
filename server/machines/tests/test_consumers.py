@@ -5,6 +5,7 @@ from channels.testing import WebsocketCommunicator
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser, Permission
 from django.test import TransactionTestCase
+from django.utils import translation
 
 from machines.consumers import MachineLogConsumer, MachineStateConsumer
 from machines.esphome import bridge, protocol
@@ -71,6 +72,15 @@ class MachineStateConsumerTests(TransactionTestCase):
         # The machine manager is not running in tests.
         self.assertIn("Offline", await communicator.receive_from())
         await communicator.disconnect()
+
+    async def test_status_uses_the_users_language(self):
+        consumer = MachineStateConsumer()
+        consumer.machine, consumer.language = self.machine, "en"
+        consumer.send = AsyncMock()
+        # A leftover German activation must not leak into an English user's page.
+        with translation.override("de"):
+            await consumer.send_status({"state": "standby"})
+        self.assertIn("Send Command", consumer.send.call_args.args[0])
 
     async def test_state_pushed_by_manager_is_rendered(self):
         self.user = await grant(self.user, "view_machine_state")

@@ -5,7 +5,9 @@ import logging
 
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import translation
 
 from .api.common import formatted_mac
 from .esphome import bridge, protocol
@@ -54,6 +56,7 @@ class MachineStateConsumer(JsonConsumer):
 
     async def connect(self):
         user = self.scope["user"]
+        self.language = getattr(user, "language", None) or settings.LANGUAGE_CODE
         if not await has_perm(user, "machines.view_machine_state"):
             return await self.close()
         self.machine = await get_machine(self.scope)
@@ -88,8 +91,8 @@ class MachineStateConsumer(JsonConsumer):
         await self.send_status(event["status"])
 
     async def send_status(self, status, command_error=None):
-        await self.send(
-            render_to_string(
+        with translation.override(self.language):
+            html = render_to_string(
                 "machine_status_partial.html",
                 {
                     "status": status.get("state"),
@@ -99,7 +102,7 @@ class MachineStateConsumer(JsonConsumer):
                     "command_error": command_error,
                 },
             )
-        )
+        await self.send(html)
 
 
 class MachineLogConsumer(JsonConsumer):

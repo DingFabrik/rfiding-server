@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0027_alter_userwidget_options'),
+        ("users", "0027_alter_userwidget_options"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='rfidinguser',
-            name='date_display',
-            field=models.CharField(choices=[('relative', 'Relative (3 hours ago)'), ('absolute', 'Absolute (date and time)')], default='relative', help_text='The other form is shown when you hover over a timestamp.', max_length=10, verbose_name='Date display'),
+            model_name="rfidinguser",
+            name="date_display",
+            field=models.CharField(choices=[("relative", "Relative (3 hours ago)"), ("absolute", "Absolute (date and time)")], default="relative", help_text="The other form is shown when you hover over a timestamp.", max_length=10, verbose_name="Date display"),
         ),
     ]

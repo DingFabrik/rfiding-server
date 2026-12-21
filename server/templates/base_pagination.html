@@ -12,6 +12,7 @@
     {% if is_partial %}
         hx-boost="true"
         hx-target="#{{ target|default:"list_container" }}"
+        {% if target %}hx-select="#{{ target }}" hx-swap="outerHTML"{% endif %}
         {% if set_history %}hx-push-url="true"{% else %}hx-push-url="false"{% endif %}
         {% endif %}>
         <a class="join-item btn{% if not page_obj.has_previous %} btn-disabled {% endif %}" href="{{ path }}{% build_url_params request.GET page=1 %}" aria-label="First">
