@@ -129,7 +129,7 @@ Machine record
 #. In **Access**, set **Needs Qualification** and the qualification expiry.
 #. In **Schedule**, add time windows if the machine may be used only at
    certain times.
-#. In **Session**, set **Run Timer** and **Minimum Power**.
+#. In **Session**, set **Run Timer** and **Minimum Power** (in watts).
 #. In **Device**, set **Chip**. Paste the keys from ``machines/secrets.yaml``
    into **Encryption Key** and **API Key**.
 #. Click **Save**.
