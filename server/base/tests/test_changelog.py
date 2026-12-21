@@ -35,6 +35,11 @@ class ParseTests(SimpleTestCase):
             sorted(versions, key=changelog.version_key, reverse=True),
             ["1.10", "1.2", "1.1.1", "1.0", "1.0-beta1"],
         )
+        versions = ["2026.9.0", "2027.1.0", "2026.12.0", "2026.12.1"]
+        self.assertEqual(
+            sorted(versions, key=changelog.version_key, reverse=True),
+            ["2027.1.0", "2026.12.1", "2026.12.0", "2026.9.0"],
+        )
 
 
 class ChangelogViewTests(TestCase):
@@ -90,4 +95,4 @@ class ChangelogViewTests(TestCase):
     def test_shipped_changelog_parses(self):
         with override_settings(CHANGELOG_DIR=Path(__file__).resolve().parents[3] / "changelog"):
             releases = changelog.load_releases()
-        self.assertIn("1.0", [release.version for release in releases])
+        self.assertIn("2026.12.0", [release.version for release in releases])

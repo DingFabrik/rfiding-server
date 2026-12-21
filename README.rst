@@ -146,6 +146,7 @@ The tests use an in-memory channels layer and don't need Redis.
 Versions
 ^^^^^^^^
 
+Versions are ``year.month.patch``, for example ``2026.12.0``.
 ``pyproject.toml`` holds the version. The website, the documentation, and the
 release badge above all read it from there. Each version has a file in
 ``changelog/``, which ``changelog/README.md`` describes.

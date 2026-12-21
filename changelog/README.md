@@ -1,6 +1,9 @@
 # Changelog
 
-Each version gets its own file named after the version, e.g. `1.4.md`. The
+Versions are `year.month.patch`, e.g. `2026.12.0`. The month has no leading
+zero, and the patch number starts at 0 each month.
+
+Each version gets its own file named after the version, e.g. `2026.12.0.md`. The
 files are shown on the changelog page, linked from the about page.
 
 ```markdown
