@@ -22,6 +22,7 @@ class ProfileForm(forms.ModelForm):
                 "language",
                 "date_format",
                 "time_format",
+                "date_display",
             ),
             Fieldset(
                 _("Display"),
@@ -50,6 +51,7 @@ class ProfileForm(forms.ModelForm):
             "language",
             "date_format",
             "time_format",
+            "date_display",
             "page_length",
             "default_token_filter",
             "default_people_filter",

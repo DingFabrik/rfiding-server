@@ -43,6 +43,7 @@ class ProfileViewTests(TestCase):
                 "language": "en",
                 "date_format": "locale",
                 "time_format": "locale",
+                "date_display": "absolute",
                 "page_length": 50,
                 "default_token_filter": "active",
                 "default_people_filter": "active",
@@ -56,6 +57,7 @@ class ProfileViewTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.user.refresh_from_db()
         self.assertEqual(self.user.name, "Updated")
+        self.assertEqual(self.user.date_display, "absolute")
 
 
 class HomeViewTests(TestCase):

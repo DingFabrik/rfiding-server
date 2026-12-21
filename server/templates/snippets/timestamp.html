@@ -1,1 +1,1 @@
-{% load humanize %}<span class="tooltip {{ tooltip_position }}" data-tip="{{ timestamp }}">{{ timestamp|naturaltime }}</span>
+{% load base_extra humanize %}{% user_date timestamp "DATETIME_FORMAT" as absolute %}{% if user.date_display == "absolute" %}<span class="tooltip {{ tooltip_position }}" data-tip="{{ timestamp|naturaltime }}">{{ absolute }}</span>{% else %}<span class="tooltip {{ tooltip_position }}" data-tip="{{ absolute }}">{{ timestamp|naturaltime }}</span>{% endif %}

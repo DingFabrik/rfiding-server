@@ -242,7 +242,7 @@ would only ever show the subject itself.
               {% else %}
               <td><a class="link-hover link-primary" href="{% url 'people:detail' qualification.person.pk %}">{{ qualification.person.name }}</a></td>
               {% endif %}
-              <td class="text-right whitespace-nowrap" {% if qualification.last_used %}title="{{ qualification.last_used }}"{% endif %}>{% if qualification.last_used %}{% blocktrans with time=qualification.last_used|timesince %}{{ time }} ago{% endblocktrans %}{% else %}{% trans "Never" %}{% endif %}</td>
+              <td class="text-right whitespace-nowrap">{% if qualification.last_used %}{% include 'snippets/timestamp.html' with timestamp=qualification.last_used tooltip_position="tooltip-left" %}{% else %}{% trans "Never" %}{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -273,7 +273,7 @@ would only ever show the subject itself.
             <tr>
               {% if scope != 'person' %}<td><a class="link-hover link-primary" href="{% url 'people:detail' qualification.person.pk %}">{{ qualification.person.name }}</a></td>{% endif %}
               {% if scope != 'machine' %}<td>{{ qualification.machine.name }}</td>{% endif %}
-              <td class="text-right whitespace-nowrap" title="{{ qualification.expires_at }}">{% blocktrans with time=qualification.expires_at|timeuntil %}in {{ time }}{% endblocktrans %}</td>
+              <td class="text-right whitespace-nowrap">{% include 'snippets/timestamp.html' with timestamp=qualification.expires_at tooltip_position="tooltip-left" %}</td>
             </tr>
             {% endfor %}
           </tbody>

@@ -4,6 +4,7 @@ from django import template
 from django.http import QueryDict
 from django.utils.translation import gettext_lazy as _
 from django.utils import formats
+from django.utils.timezone import template_localtime
 from django.utils.functional import Promise
 
 from users.models import RFIDingUser
@@ -89,6 +90,7 @@ def user_date(context, date, format="DATE_FORMAT"):
         return None
     if isinstance(date, (str, Promise)):
         return str(date)
+    date = template_localtime(date)
     if format in context:
         return formats.date_format(date, context[format])
     add_time = False
@@ -96,7 +98,8 @@ def user_date(context, date, format="DATE_FORMAT"):
     if "DATETIME" in used_format:
         add_time = True
         used_format = used_format.replace("DATETIME", "DATE").strip()
-    user = context["request"].user
+    # `request` is missing in websocket consumers and shadowed in some loops.
+    user = context["user"] if "user" in context else context["request"].user
     if user.date_format != RFIDingUser.DateFormat.LOCALE:
         date_format = user.date_format
     else:

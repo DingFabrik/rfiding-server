@@ -78,6 +78,10 @@ class RFIDingUser(AbstractUser):
         WMDY = "M d, Y", _("Month Day, Year (Month DD, YYYY)")
         DWMY = "d M Y", _("Day Month Year (DD Month YYYY)")
 
+    class DateDisplay(models.TextChoices):
+        RELATIVE = "relative", _("Relative (3 hours ago)")
+        ABSOLUTE = "absolute", _("Absolute (date and time)")
+
     USERNAME_FIELD = "email"
     username = None
     first_name = None
@@ -102,6 +106,13 @@ class RFIDingUser(AbstractUser):
         max_length=10,
         choices=TimeFormat.choices,
         default=TimeFormat.LOCALE,
+    )
+    date_display = models.CharField(
+        _("Date display"),
+        max_length=10,
+        choices=DateDisplay.choices,
+        default=DateDisplay.RELATIVE,
+        help_text=_("The other form is shown when you hover over a timestamp."),
     )
     page_length = models.IntegerField(
         _("Page Length"),

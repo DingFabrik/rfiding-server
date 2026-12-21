@@ -2259,6 +2259,22 @@ msgstr "Datumsformat"
 msgid "Time format"
 msgstr "Zeitformat"
 
+#: users/models.py
+msgid "Date display"
+msgstr "Datumsanzeige"
+
+#: users/models.py
+msgid "Relative (3 hours ago)"
+msgstr "Relativ (vor 3 Stunden)"
+
+#: users/models.py
+msgid "Absolute (date and time)"
+msgstr "Absolut (Datum und Uhrzeit)"
+
+#: users/models.py
+msgid "The other form is shown when you hover over a timestamp."
+msgstr "Die andere Form erscheint, wenn du mit der Maus über einen Zeitstempel fährst."
+
 #: users/models.py:107
 msgid "Page Length"
 msgstr "Seitenlänge"

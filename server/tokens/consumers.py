@@ -48,6 +48,7 @@ class UnknownTokenConsumer(AsyncWebsocketConsumer):
             html = render_to_string(
                 "unknown_token_table.html",
                 {
+                    "user": self.user,
                     "tokens": tokens,
                     "is_partial": True,
                     "can_create_token": self.user.has_perm("tokens.add_token"),

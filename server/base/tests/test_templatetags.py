@@ -3,9 +3,10 @@ from types import SimpleNamespace
 
 from django.http import QueryDict
 from django.template import Context, Template
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 
 from auditlog.models import LogEntry
 from base import changelog
@@ -83,6 +84,22 @@ class UserDateTests(TestCase):
         )
         with translation.override("de"):
             self.assertEqual(self.render(moment, user, "DATETIME_FORMAT"), "4. März 2026 17:05")
+
+    @override_settings(TIME_ZONE="Europe/Berlin")
+    def test_aware_datetimes_are_shown_in_local_time(self):
+        moment = datetime.datetime(2026, 3, 4, 23, 5, tzinfo=datetime.UTC)
+        user = RFIDingUser(date_format="Y-m-d", time_format=RFIDingUser.TimeFormat.H24)
+        self.assertEqual(self.render(moment, user, "DATETIME_FORMAT"), "2026-03-05 00:05")
+
+    def test_timestamp_follows_date_display(self):
+        moment = timezone.now() - datetime.timedelta(hours=3, minutes=1)
+        user = RFIDingUser(date_format="Y-m-d", time_format=RFIDingUser.TimeFormat.H24)
+        absolute = timezone.localtime(moment).strftime("%Y-%m-%d %H:%M")
+        relative = "3\xa0hours ago"
+        for display, text, tip in (("relative", relative, absolute), ("absolute", absolute, relative)):
+            user.date_display = display
+            html = render_to_string("snippets/timestamp.html", {"timestamp": moment, "user": user})
+            self.assertInHTML(f'<span class="tooltip" data-tip="{tip}">{text}</span>', html)
 
     def test_format_is_looked_up_once_per_page(self):
         context = {}
