@@ -91,7 +91,7 @@ class HostileQueryParamTests(TestCase):
     def test_rest_lists(self):
         client = APIClient()
         authenticate(client, self.admin)
-        for prefix, viewset, basename in router.registry:
+        for prefix, viewset, _basename in router.registry:
             path = f"/api/rest/v1/{prefix}/"
             for value in HOSTILE:
                 params = {

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('locations', '0003_alter_location_created_alter_location_description_and_more'),
-        ('machines', '0044_drop_firmware_table'),
+        ("locations", "0003_alter_location_created_alter_location_description_and_more"),
+        ("machines", "0044_drop_firmware_table"),
     ]
 
     operations = [
         migrations.AddConstraint(
-            model_name='machine',
-            constraint=models.CheckConstraint(condition=models.Q(('parent', models.F('pk')), _negated=True), name='machine_not_own_parent', violation_error_message="A machine can't be its own parent."),
+            model_name="machine",
+            constraint=models.CheckConstraint(condition=models.Q(("parent", models.F("pk")), _negated=True), name="machine_not_own_parent", violation_error_message="A machine can't be its own parent."),
         ),
     ]

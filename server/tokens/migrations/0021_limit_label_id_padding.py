@@ -7,13 +7,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('tokens', '0020_unique_unknown_token_per_machine'),
+        ("tokens", "0020_unique_unknown_token_per_machine"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='tokentype',
-            name='label_id_padding',
-            field=models.IntegerField(default=0, validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(20)], verbose_name='Label ID Padding'),
+            model_name="tokentype",
+            name="label_id_padding",
+            field=models.IntegerField(default=0, validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(20)], verbose_name="Label ID Padding"),
         ),
     ]

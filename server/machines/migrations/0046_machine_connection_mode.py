@@ -6,22 +6,22 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('machines', '0045_machine_not_own_parent'),
+        ("machines", "0045_machine_not_own_parent"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='machineconnection',
-            name='mode',
-            field=models.CharField(choices=[('enabled', 'While the primary machine is unlocked'), ('active', 'While the primary machine is active'), ('active_until_locked', 'When the primary machine becomes active, until it is locked')], default='enabled', help_text='When the secondary machine is switched on and off with the primary machine.', max_length=20, verbose_name='Switch on'),
+            model_name="machineconnection",
+            name="mode",
+            field=models.CharField(choices=[("enabled", "While the primary machine is unlocked"), ("active", "While the primary machine is active"), ("active_until_locked", "When the primary machine becomes active, until it is locked")], default="enabled", help_text="When the secondary machine is switched on and off with the primary machine.", max_length=20, verbose_name="Switch on"),
         ),
         migrations.AddField(
-            model_name='machineconnection',
-            name='off_delay',
-            field=models.PositiveIntegerField(default=0, help_text='Seconds the secondary machine keeps running after the primary machine released it.', verbose_name='Off Delay'),
+            model_name="machineconnection",
+            name="off_delay",
+            field=models.PositiveIntegerField(default=0, help_text="Seconds the secondary machine keeps running after the primary machine released it.", verbose_name="Off Delay"),
         ),
         migrations.AddConstraint(
-            model_name='machineconnection',
-            constraint=models.UniqueConstraint(fields=('primary_machine', 'secondary_machine'), name='unique_machine_connection', violation_error_message='These machines are already linked.'),
+            model_name="machineconnection",
+            constraint=models.UniqueConstraint(fields=("primary_machine", "secondary_machine"), name="unique_machine_connection", violation_error_message="These machines are already linked."),
         ),
     ]

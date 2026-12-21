@@ -7,12 +7,12 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('people', '0026_person_login_code'),
+        ("people", "0026_person_login_code"),
     ]
 
     operations = [
         migrations.AddConstraint(
-            model_name='person',
-            constraint=models.UniqueConstraint(django.db.models.functions.text.Lower('email'), name='unique_person_email_ignoring_case', violation_error_message='A person with this e-mail address already exists.'),
+            model_name="person",
+            constraint=models.UniqueConstraint(django.db.models.functions.text.Lower("email"), name="unique_person_email_ignoring_case", violation_error_message="A person with this e-mail address already exists."),
         ),
     ]

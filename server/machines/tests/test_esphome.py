@@ -27,7 +27,7 @@ from machines.esphome.handlers import RequestError, handle_request
 from machines.esphome.manager import DeviceManager, load_machine_settings
 from machines.models import Machine
 from people.models import Person
-from tokens.models import Token, UnknownToken
+from tokens.models import Token
 
 
 def make_settings(pk=1, **kwargs):
