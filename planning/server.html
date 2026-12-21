@@ -3,10 +3,10 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="API Docs" href="api.html"><link rel="prev" title="Setup" href="../admin/setup.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Concepts" href="../user/concepts.html"><link rel="prev" title="Supported tokens" href="tokens.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Basic Client Setup - RFIDing 1.0-alpha2 documentation</title>
+        <title>Server size and upkeep - RFIDing 1.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">RFIDing 1.0-alpha2 documentation</div></a>
+      <a href="../index.html"><div class="brand">RFIDing 1.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -172,7 +172,7 @@
           <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
         </button>
       </div>
-      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
         <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
       </label>
     </div>
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">RFIDing 1.0-alpha2 documentation</span>
+  <span class="sidebar-brand-text">RFIDing 1.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -190,21 +190,44 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">User Docs</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../user/basics.html">Basics</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Administration Docs</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../admin/setup.html">Setup</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Client Docs</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Planning</span></p>
 <ul class="current">
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Basic Client Setup</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="api.html">API Docs</a><input aria-label="Toggle navigation of API Docs" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="api/v2.html">RFIDing API v2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/v1.html">RFIDing API v1 (Legacy)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/native.html">ESPHome native API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hardware.html">What to buy or build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tokens.html">Supported tokens</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Server size and upkeep</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../user/concepts.html">Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/access-rules.html">Access rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/people.html">People and tokens</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/qualifications.html">Qualifications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/machines.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/machine-settings.html">Machine settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/access-log.html">Access log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/permissions.html">Permissions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/self-service.html">Self-service</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Administration</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../admin/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/configuration.html">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/upgrading.html">Upgrading</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/backup.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/commands.html">Management commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/monitoring.html">Monitoring</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../admin/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Machines and API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../client/machine-setup.html">Machine setup</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../client/api.html">API</a><input aria-label="Toggle navigation of API" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/v2.html">HTTP API v2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/native.html">ESPHome native API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/space.html">Space state API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/rest.html">REST API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/v1.html">HTTP API v1 (legacy)</a></li>
 </ul>
 </li>
 </ul>
@@ -234,7 +257,7 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="../_sources/client/basics.rst.txt" title="View this page">
+  <a class="muted-link" href="../_sources/planning/server.rst.txt" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
@@ -247,14 +270,107 @@
               <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
             </button>
           </div>
-          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
             <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="basic-client-setup">
-<h1>Basic Client Setup<a class="headerlink" href="#basic-client-setup" title="Link to this heading">¶</a></h1>
-<p>TODO</p>
+          <section id="server-size-and-upkeep">
+<h1>Server size and upkeep<a class="headerlink" href="#server-size-and-upkeep" title="Link to this heading">¶</a></h1>
+<section id="server-size">
+<h2>Server size<a class="headerlink" href="#server-size" title="Link to this heading">¶</a></h2>
+<p>RFIDing runs on one small Linux server, either a virtual machine or a computer
+in your space. Start with this size:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Resource</p></th>
+<th class="head"><p>Starting point</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>CPU</p></td>
+<td><p>2 cores</p></td>
+</tr>
+<tr class="row-odd"><td><p>Memory</p></td>
+<td><p>2 GB, including the database and Redis</p></td>
+</tr>
+<tr class="row-even"><td><p>Disk</p></td>
+<td><p>20 GB</p></td>
+</tr>
+<tr class="row-odd"><td><p>System</p></td>
+<td><p>Linux with Python 3.13 or newer, such as Debian 13</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>These values are an estimate, not the result of a load test. The web server,
+the Celery worker, and the machine manager each use between 110 and 130 MB of
+memory right after they start. The Celery worker also starts one process per
+CPU core. On a server with many cores, limit them with <code class="docutils literal notranslate"><span class="pre">--concurrency</span> <span class="pre">2</span></code> in
+<code class="docutils literal notranslate"><span class="pre">rfiding-worker.service</span></code>.</p>
+<p>The access log grows with every use of a machine. Limit it with
+<code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_DELETE_DAYS</span></code>, which <a class="reference internal" href="../admin/configuration.html"><span class="doc">Configuration</span></a> describes.</p>
+</section>
+<section id="where-to-run-it">
+<h2>Where to run it<a class="headerlink" href="#where-to-run-it" title="Link to this heading">¶</a></h2>
+<p>The machines must reach the server over HTTP or HTTPS. With the ESPHome native
+API, the server must also reach port 6053 of every machine. A server in the
+network of your space meets both conditions. A server outside it needs a VPN
+to the machines.</p>
+<p>No machine stores a list of tokens. While the server or the network is down,
+nobody can unlock a machine or a door. A server in your space keeps working
+when the internet connection fails.</p>
+</section>
+<section id="upkeep">
+<h2>Upkeep<a class="headerlink" href="#upkeep" title="Link to this heading">¶</a></h2>
+<p>Somebody in your space must do these tasks:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>When</p></th>
+<th class="head"><p>Task</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Once, then automatic</p></td>
+<td><p>Set up the daily database backup, the service check, and the renewal of
+the TLS certificate. See <a class="reference internal" href="../admin/backup.html"><span class="doc">Backup and restore</span></a> and
+<a class="reference internal" href="../admin/monitoring.html"><span class="doc">Monitoring</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>When a check fails</p></td>
+<td><p>Read the logs, and restart or repair the service. See
+<a class="reference internal" href="../admin/troubleshooting.html"><span class="doc">Troubleshooting</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Every month</p></td>
+<td><p>Install the security updates of the operating system.</p></td>
+</tr>
+<tr class="row-odd"><td><p>With each release</p></td>
+<td><p>Read the release notes, and upgrade the server. Some releases also need
+new firmware on the machines. See <a class="reference internal" href="../admin/upgrading.html"><span class="doc">Upgrading</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Twice a year</p></td>
+<td><p>Restore a backup on another machine, to check that it works.</p></td>
+</tr>
+<tr class="row-odd"><td><p>All the time</p></td>
+<td><p>Add people and tokens, record who was instructed on which machine, and
+block lost tokens. This needs no access to the server, only a user
+account on the website.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At least two people should have access to the server, so a problem doesn’t have
+to wait for one person.</p>
+</section>
 </section>
 
         </article>
@@ -262,23 +378,23 @@
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="api.html">
+          <a class="next-page" href="../user/concepts.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">API Docs</div>
+                <div class="title">Concepts</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="../admin/setup.html">
+          <a class="prev-page" href="tokens.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Setup</div>
+                <div class="title">Supported tokens</div>
                 
               </div>
             </a>
@@ -300,13 +416,34 @@
         
       </footer>
     </div>
-    <aside class="toc-drawer no-toc">
+    <aside class="toc-drawer">
       
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Server size and upkeep</a><ul>
+<li><a class="reference internal" href="#server-size">Server size</a></li>
+<li><a class="reference internal" href="#where-to-run-it">Where to run it</a></li>
+<li><a class="reference internal" href="#upkeep">Upkeep</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
       
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f27add2b"></script>
+</div><script src="../_static/documentation_options.js?v=56dcb7b8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -2,27 +2,193 @@
     single: REST
     single: API
 
-RFIDing API v2
-==============
+HTTP API v2
+===========
 
-.. http:get:: /api/machine/config
+Machines use this API to register, load their configuration, and check tokens.
+All paths start with ``/api/v2/``. ``ENABLE_API_V2`` turns the API on or off.
 
-   The configuration of the machine.
+Common rules
+------------
+
+``mac_address``
+   Identifies the machine. Send it as 12 hex digits (``AABBCCDDEEFF``) or with
+   colons (``aa:bb:cc:dd:ee:ff``). Case doesn't matter.
+
+``Api-Key`` header
+   Required if the machine has an **API Key**. With ``ENFORCE_API_KEYS`` set,
+   every machine needs one.
+
+Errors
+   A missing parameter returns ``400`` with ``"Missing <name>"``. An unknown
+   or **Inactive** machine returns ``404``. A wrong or missing API key returns
+   ``403``.
+
+.. http:post:: /api/v2/machine/register
+
+   Announces a new board. If no machine has the MAC address, the server stores
+   a registration request. The board repeats the call until it is registered.
 
    **Example request**:
 
    .. sourcecode:: http
 
-      GET /api/chamine/check HTTP/1.1
-      Accept: application/json
+      POST /api/v2/machine/register HTTP/1.1
+      Content-Type: application/json
+
+      {"mac_address": "AABBCCDDEEFF", "hostname": "rfiding-bandsaw", "ip_address": "192.168.1.40"}
+
+   **Example response**:
+
+   .. sourcecode:: http
+
+      HTTP/1.1 202 Accepted
+      Content-Type: application/json
+
+      {"registered": false}
+
+   :<json string mac_address: the MAC address of the board
+   :<json string hostname: the host name of the board
+   :<json string ip_address: optional. Without it, the server stores the
+      address that the request came from.
+   :>json boolean registered: ``true`` if a machine has this MAC address
+   :statuscode 202: the request was accepted
+   :statuscode 400: the MAC address is not valid
+   :statuscode 429: more than 30 requests per hour from this address
+
+   This endpoint needs no API key.
+
+.. http:get:: /api/v2/machine/config
+.. http:post:: /api/v2/machine/config
+
+   Returns the configuration of the machine, and logs a boot. With ``POST``,
+   the machine also reports its IP address and firmware version.
+
+   **Example request**:
+
+   .. sourcecode:: http
+
+      POST /api/v2/machine/config HTTP/1.1
+      Content-Type: application/json
+
+      {"mac_address": "AABBCCDDEEFF", "ip_address": "192.168.1.40", "firmware_version": "1.3.0"}
 
    **Example response**:
 
    .. sourcecode:: http
 
       HTTP/1.1 200 OK
-      Content-Type: text/json
+      Content-Type: application/json
 
-   :query machine: mac address of the machine
+      {
+        "runtimer": 300000,
+        "minPower": 10,
+        "controlParameter": null,
+        "display_time_countdown": true,
+        "display_power_consumption": true,
+        "link_relays": false,
+        "accessControlModule": 0,
+        "accessControlModuleSettings": {},
+        "statusDisplayModule": 0,
+        "statusDisplayModuleSettings": {},
+        "actorModule": 0,
+        "actorModuleSettings": {}
+      }
+
+   :query mac_address: for ``GET``. With ``POST``, send it in the body.
+   :<json string ip_address: optional. Stored on the machine.
+   :<json string firmware_version: optional. Stored on the machine.
+   :>json integer runtimer: the **Run Timer** in milliseconds
+   :>json integer minPower: the **Minimum Power** in watts
+   :>json boolean link_relays: switch the second relay with the first one
+   :>json array compartments: lockers only. One object per compartment with a
+      compartment ID, with the keys ``id`` and ``name``.
    :statuscode 200: no error
-   :statuscode 404: machine is not found
+
+.. http:get:: /api/v2/machine/check
+
+   Checks a token. :doc:`/user/access-rules` describes the checks.
+
+   **Example request**:
+
+   .. sourcecode:: http
+
+      GET /api/v2/machine/check?mac_address=AABBCCDDEEFF&tokenUid=04A1B2C3D4E5F6&tagType=mifare_classic&nonce=5f0c9a3be1d27746 HTTP/1.1
+
+   **Example response**:
+
+   .. sourcecode:: http
+
+      HTTP/1.1 200 OK
+      Content-Type: application/json
+
+      {"access": 1, "workingtime": 3600, "end_time": "21:00:00", "nonce": "5f0c9a3be1d27746"}
+
+   :query mac_address: the MAC address of the machine
+   :query tokenUid: the token UID in hex
+   :query compartmentID: lockers only. The compartment to open.
+   :query tagType: optional. The chip type that the reader reports, such as
+      ``mifare_classic``. :doc:`/planning/tokens` lists the values.
+   :query nonce: optional. A random value for this check. The machine compares
+      it with the ``nonce`` in the response, to ignore a late or replayed
+      response.
+   :>json integer access: ``1`` if granted, ``0`` if denied
+   :>json integer workingtime: seconds until the end of the current schedule
+      window
+   :>json string end_time: the end of the current schedule window
+   :>json string error: the reason shown on the reader, if denied
+   :>json string nonce: the ``nonce`` of the request, if it had one. Denied
+      checks return it too.
+   :statuscode 200: access granted
+   :statuscode 403: access denied
+   :statuscode 404: the compartment doesn't exist
+
+.. http:get:: /api/v2/machine/disable
+
+   Reports that the machine, or one compartment, locked again. The server
+   logs a **Disabled** entry with the time since the unlock.
+
+   :query mac_address: the MAC address of the machine
+   :query tokenUid: optional. The UID of the token that locked the machine. Without it, or
+      if the server doesn't know the token, the server credits the person who
+      unlocked the machine.
+   :query compartmentID: lockers only
+   :>json object: an empty object
+   :statuscode 200: no error
+   :statuscode 404: the compartment doesn't exist
+
+.. http:get:: /api/v2/machine/connect
+
+   Asks the machine manager to connect to the machine now, instead of at the
+   next minute.
+
+   :query mac_address: the MAC address of the machine
+   :>json boolean connected: always ``true``
+   :statuscode 200: no error
+
+.. http:post:: /api/v2/machine/control
+
+   Sends a command to a machine on the native API. Outside systems, such as
+   chat bots, use it with a control key. :doc:`/user/machines` describes how
+   to create one.
+
+   **Example request**:
+
+   .. sourcecode:: http
+
+      POST /api/v2/machine/control HTTP/1.1
+      Content-Type: application/json
+
+      {"mac_address": "AABBCCDDEEFF", "action": "restart", "control_key": "3f2c9a6e-8f53-4c1e-9d0b-2a7b8e4f1c55"}
+
+   :<json string mac_address: the MAC address of the machine
+   :<json string action: ``enable``, ``disable``, ``restart``,
+      ``reload_config``, or ``open_compartment``
+   :<json string control_key: a control key of this machine
+   :<json integer compartment: for ``open_compartment``
+   :statuscode 200: the machine received the command
+   :statuscode 400: the machine is not on the native API, or the action is
+      unknown
+   :statuscode 403: the control key is wrong
+   :statuscode 502: the machine rejected the command
+   :statuscode 503: the machine manager is not running or not connected

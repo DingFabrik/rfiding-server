@@ -3,10 +3,10 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Changelog" href="../../changes/index.html"><link rel="prev" title="RFIDing API v1 (Legacy)" href="v1.html">
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Space state API" href="space.html"><link rel="prev" title="HTTP API v2" href="v2.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>ESPHome native API - RFIDing 1.0-alpha2 documentation</title>
+        <title>ESPHome native API - RFIDing 1.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">RFIDing 1.0-alpha2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">RFIDing 1.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">RFIDing 1.0-alpha2 documentation</span>
+  <span class="sidebar-brand-text">RFIDing 1.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -190,21 +190,44 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">User Docs</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Planning</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../user/basics.html">Basics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../planning/hardware.html">What to buy or build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../planning/tokens.html">Supported tokens</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../planning/server.html">Server size and upkeep</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">Administration Docs</span></p>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../admin/setup.html">Setup</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/concepts.html">Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/access-rules.html">Access rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/people.html">People and tokens</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/qualifications.html">Qualifications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/machines.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/machine-settings.html">Machine settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/access-log.html">Access log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/permissions.html">Permissions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../user/self-service.html">Self-service</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">Client Docs</span></p>
+<p class="caption" role="heading"><span class="caption-text">Administration</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/configuration.html">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/upgrading.html">Upgrading</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/backup.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/commands.html">Management commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/monitoring.html">Monitoring</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Machines and API</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../basics.html">Basic Client Setup</a></li>
-<li class="toctree-l1 current has-children"><a class="reference internal" href="../api.html">API Docs</a><input aria-label="Toggle navigation of API Docs" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="v2.html">RFIDing API v2</a></li>
-<li class="toctree-l2"><a class="reference internal" href="v1.html">RFIDing API v1 (Legacy)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../machine-setup.html">Machine setup</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../api.html">API</a><input aria-label="Toggle navigation of API" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="v2.html">HTTP API v2</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">ESPHome native API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="space.html">Space state API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rest.html">REST API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="v1.html">HTTP API v1 (legacy)</a></li>
 </ul>
 </li>
 </ul>
@@ -254,116 +277,128 @@
         <article role="main" id="furo-main-content">
           <section id="esphome-native-api">
 <span id="index-0"></span><h1>ESPHome native API<a class="headerlink" href="#esphome-native-api" title="Link to this heading">¶</a></h1>
-<p>Machines that have an <strong>Encryption Key</strong> and an <strong>IP-Address</strong> set speak the
-<a class="reference external" href="https://esphome.io/components/api/">ESPHome native API</a>. The rfiding server
-keeps a connection to every such machine open (unless the machine is
-<em>Inactive</em>), reconnects whenever it drops, and uses it for both directions:</p>
+<p>Machines that have an <strong>Encryption Key</strong> and an <strong>IP-Address</strong> use the
+<a class="reference external" href="https://esphome.io/components/api/">ESPHome native API</a>. The server keeps a
+connection open to every such machine that is not <strong>Inactive</strong>. It reconnects
+whenever the connection drops. The connection carries both directions:</p>
 <ul class="simple">
-<li><p>the website shows the machine’s live state and logs and sends commands,</p></li>
-<li><p>the machine checks access, loads its configuration and reports events.</p></li>
+<li><p>The website shows the machine’s live state and log, and sends commands.</p></li>
+<li><p>The machine checks access, loads its configuration, and reports events.</p></li>
 </ul>
-<p>The HTTP API (<a class="reference internal" href="v2.html"><span class="doc">RFIDing API v2</span></a>) stays available as a fallback, e.g. while the server
-is not connected yet.</p>
-<section id="running-it">
-<h2>Running it<a class="headerlink" href="#running-it" title="Link to this heading">¶</a></h2>
+<p>The <a class="reference internal" href="v2.html"><span class="doc">HTTP API v2</span></a> stays available as a fallback, for example while the server is
+not connected yet.</p>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">¶</a></h2>
 <p>The connections live in a separate process:</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>./manage.py<span class="w"> </span>machine_manager
 </pre></div>
 </div>
-<p>The website and the manager talk through the channels layer, so
-<code class="docutils literal notranslate"><span class="pre">CHANNEL_LAYERS</span></code> must point at Redis (<code class="docutils literal notranslate"><span class="pre">channels_redis</span></code>) in every process.
-<code class="docutils literal notranslate"><span class="pre">InMemoryChannelLayer</span></code> only works inside a single process. Set
+<p>The website and the manager talk through the channels layer. Point
+<code class="docutils literal notranslate"><span class="pre">CHANNEL_LAYERS</span></code> at Redis (<code class="docutils literal notranslate"><span class="pre">channels_redis</span></code>) in every process.
+<code class="docutils literal notranslate"><span class="pre">InMemoryChannelLayer</span></code> works only inside a single process. Set
 <code class="docutils literal notranslate"><span class="pre">ENABLE_CLIENT_API</span> <span class="pre">=</span> <span class="pre">True</span></code> to let the website use the manager.</p>
-<p>Saving a machine tells the manager right away: it connects, disconnects or
-reconnects when the address, keys or state change, and pushes the new
-configuration to the machine when only that changed. It also re-reads all
-machines every minute, which catches anything else that changed.</p>
+<p>When you save a machine, the website tells the manager at once. The manager
+connects, disconnects, or reconnects when the address, the keys, or the state
+change. When only the configuration changes, it pushes the new configuration
+to the machine. The manager also reads all machines again every minute, which
+catches any other change.</p>
 </section>
-<section id="verifying-the-server">
-<h2>Verifying the server<a class="headerlink" href="#verifying-the-server" title="Link to this heading">¶</a></h2>
+<section id="server-verification">
+<h2>Server verification<a class="headerlink" href="#server-verification" title="Link to this heading">¶</a></h2>
 <p>Anyone with the encryption key can connect to a machine, Home Assistant for
-example. To know that a connection comes from the rfiding server, the machine
-checks that the server knows its <strong>API Key</strong>:</p>
+example. To know that a connection comes from the server, the machine checks
+that the server knows its <strong>API Key</strong>:</p>
 <ol class="arabic simple">
-<li><p>When a client with <code class="docutils literal notranslate"><span class="pre">client_info</span></code> <code class="docutils literal notranslate"><span class="pre">rfiding-server</span></code> connects, the machine
-publishes a random challenge in the <code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">challenge</span></code> text sensor and
+<li><p>A client connects with the <code class="docutils literal notranslate"><span class="pre">client_info</span></code> <code class="docutils literal notranslate"><span class="pre">rfiding-server</span></code>. The machine
+publishes a random challenge in the text sensor <code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">challenge</span></code>, and
 turns <code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">server</span> <span class="pre">verified</span></code> off.</p></li>
-<li><p>The server calls the <code class="docutils literal notranslate"><span class="pre">rfiding_authenticate</span></code> action with
+<li><p>The server calls the action <code class="docutils literal notranslate"><span class="pre">rfiding_authenticate</span></code> with
 <code class="docutils literal notranslate"><span class="pre">signature</span> <span class="pre">=</span> <span class="pre">hex(HMAC-SHA256(api_key,</span> <span class="pre">&quot;rfiding-server:&quot;</span> <span class="pre">+</span> <span class="pre">challenge))</span></code>.</p></li>
-<li><p>The machine computes the same value and, if it matches, turns
-<code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">server</span> <span class="pre">verified</span></code> on. The server sees that and shows the machine as
-verified on the website.</p></li>
+<li><p>The machine computes the same value. If the values match, it turns
+<code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">server</span> <span class="pre">verified</span></code> on. The server sees the change and shows the
+machine as verified on the website.</p></li>
 </ol>
 <p>When the server disconnects, the machine starts over with a new challenge.
-Machines without an API key cannot verify the server. They still connect, but
-the website shows them as <em>Unverified</em>.</p>
-<p>If your firmware doesn’t implement this, set <code class="docutils literal notranslate"><span class="pre">ESPHOME_VERIFY_SERVER</span> <span class="pre">=</span> <span class="pre">False</span></code>.
-The server then neither answers challenges nor shows machines as <em>Unverified</em>.
-The connection is still authenticated and encrypted with the encryption key.</p>
-<p>Test vector: key <code class="docutils literal notranslate"><span class="pre">secret</span></code>, challenge <code class="docutils literal notranslate"><span class="pre">0123456789abcdef</span></code> gives
+A machine without an API key can’t verify the server. It still connects, but
+the website shows it as <em>Unverified</em>.</p>
+<p>If your firmware doesn’t implement the verification, set
+<code class="docutils literal notranslate"><span class="pre">ESPHOME_VERIFY_SERVER</span> <span class="pre">=</span> <span class="pre">False</span></code>. The server then doesn’t answer challenges
+and doesn’t show machines as <em>Unverified</em>. The encryption key still
+authenticates and encrypts the connection.</p>
+<p>Test vector: the key <code class="docutils literal notranslate"><span class="pre">secret</span></code> and the challenge <code class="docutils literal notranslate"><span class="pre">0123456789abcdef</span></code> give
 <code class="docutils literal notranslate"><span class="pre">edb17743faceece62694a2c3b77480e908df9041bb0c05594084dcaa6b0e73da</span></code>.</p>
 </section>
-<section id="actions-on-the-machine">
-<h2>Actions on the machine<a class="headerlink" href="#actions-on-the-machine" title="Link to this heading">¶</a></h2>
+<section id="machine-actions">
+<h2>Machine actions<a class="headerlink" href="#machine-actions" title="Link to this heading">¶</a></h2>
 <p>The server calls these <code class="docutils literal notranslate"><span class="pre">api:</span> <span class="pre">actions:</span></code> on the machine:</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">rfiding_authenticate(signature:</span> <span class="pre">string)</span></code></dt><dd><p>See above. Must answer with <code class="docutils literal notranslate"><span class="pre">api.respond</span></code> (<code class="docutils literal notranslate"><span class="pre">supports_response:</span> <span class="pre">status</span></code>).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">rfiding_authenticate(signature:</span> <span class="pre">string)</span></code></dt><dd><p>See <a class="reference internal" href="#server-verification">Server verification</a>. The action must answer with <code class="docutils literal notranslate"><span class="pre">api.respond</span></code>
+(<code class="docutils literal notranslate"><span class="pre">supports_response:</span> <span class="pre">status</span></code>).</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">set_config(config:</span> <span class="pre">string)</span></code></dt><dd><p>The configuration as JSON, the same object <code class="docutils literal notranslate"><span class="pre">/api/v2/machine/config</span></code>
-returns. Pushed after every connect and whenever it changes.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">set_config(config:</span> <span class="pre">string)</span></code></dt><dd><p>The configuration as JSON. It is the same object that
+<code class="docutils literal notranslate"><span class="pre">/api/v2/machine/config</span></code> returns. The server pushes it after every
+connect, and whenever it changes.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">enable</span></code>, <code class="docutils literal notranslate"><span class="pre">disable</span></code>, <code class="docutils literal notranslate"><span class="pre">restart</span></code>, <code class="docutils literal notranslate"><span class="pre">reload_config</span></code></dt><dd><p>Commands sent from the website or <code class="docutils literal notranslate"><span class="pre">/api/v2/machine/control</span></code>. If the
-machine has <code class="docutils literal notranslate"><span class="pre">set_config</span></code>, <em>Reload Config</em> pushes the configuration
-instead of calling <code class="docutils literal notranslate"><span class="pre">reload_config</span></code>. A <strong>Lock</strong> only offers <em>Unlock</em>,
-which calls <code class="docutils literal notranslate"><span class="pre">enable</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">enable</span></code>, <code class="docutils literal notranslate"><span class="pre">disable</span></code>, <code class="docutils literal notranslate"><span class="pre">restart</span></code>, <code class="docutils literal notranslate"><span class="pre">reload_config</span></code></dt><dd><p>Commands from the website or from <code class="docutils literal notranslate"><span class="pre">/api/v2/machine/control</span></code>. If the
+machine has <code class="docutils literal notranslate"><span class="pre">set_config</span></code>, <strong>Reload Config</strong> pushes the configuration
+instead of calling <code class="docutils literal notranslate"><span class="pre">reload_config</span></code>. A lock offers only <strong>Unlock</strong>, which
+calls <code class="docutils literal notranslate"><span class="pre">enable</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">open_compartment(compartment:</span> <span class="pre">int)</span></code></dt><dd><p>Lockers only: unlocks one compartment. Only compartments with a numeric
+<dt><code class="docutils literal notranslate"><span class="pre">open_compartment(compartment:</span> <span class="pre">int)</span></code></dt><dd><p>Lockers only. Unlocks one compartment. Only compartments with a numeric
 <strong>Compartment ID</strong> can be opened.</p>
 </dd>
 </dl>
-<p>Entities the server reads: <code class="docutils literal notranslate"><span class="pre">device_state</span></code>, <code class="docutils literal notranslate"><span class="pre">current_power_consumption</span></code>,
-<code class="docutils literal notranslate"><span class="pre">error_message</span></code>, <code class="docutils literal notranslate"><span class="pre">rfiding_challenge</span></code> and <code class="docutils literal notranslate"><span class="pre">rfiding_server_verified</span></code>.
-Lockers also report a binary sensor named <code class="docutils literal notranslate"><span class="pre">Compartment</span> <span class="pre">NN</span> <span class="pre">Locked</span></code> per
-compartment (<code class="docutils literal notranslate"><span class="pre">compartment_01_locked</span></code> for compartment <code class="docutils literal notranslate"><span class="pre">1</span></code>), shown as
-open or closed in the locker’s compartment table.</p>
+<p>The server reads these entities: <code class="docutils literal notranslate"><span class="pre">device_state</span></code>,
+<code class="docutils literal notranslate"><span class="pre">current_power_consumption</span></code>, <code class="docutils literal notranslate"><span class="pre">error_message</span></code>, <code class="docutils literal notranslate"><span class="pre">rfiding_challenge</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">rfiding_server_verified</span></code>. A locker also reports one binary sensor named
+<code class="docutils literal notranslate"><span class="pre">Compartment</span> <span class="pre">NN</span> <span class="pre">Locked</span></code> per compartment, such as <code class="docutils literal notranslate"><span class="pre">compartment_01_locked</span></code>
+for compartment <code class="docutils literal notranslate"><span class="pre">1</span></code>. The compartment table of the locker shows each one as
+open or closed.</p>
 </section>
-<section id="requests-from-the-machine">
-<h2>Requests from the machine<a class="headerlink" href="#requests-from-the-machine" title="Link to this heading">¶</a></h2>
+<section id="machine-requests">
+<h2>Machine requests<a class="headerlink" href="#machine-requests" title="Link to this heading">¶</a></h2>
 <p>The machine sends requests with <code class="docutils literal notranslate"><span class="pre">homeassistant.action</span></code>. The server answers
-calls with <code class="docutils literal notranslate"><span class="pre">capture_response:</span> <span class="pre">true</span></code> with a JSON object. All values in
+calls that have <code class="docutils literal notranslate"><span class="pre">capture_response:</span> <span class="pre">true</span></code> with a JSON object. All values in
 <code class="docutils literal notranslate"><span class="pre">data</span></code> are strings.</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">rfiding.check_access</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: <code class="docutils literal notranslate"><span class="pre">token</span></code>, optional <code class="docutils literal notranslate"><span class="pre">compartment</span></code> and <code class="docutils literal notranslate"><span class="pre">tag_type</span></code>. <code class="docutils literal notranslate"><span class="pre">token</span></code> is
-the full tag UID; while <code class="docutils literal notranslate"><span class="pre">TOKEN_ID_LEGACY_LENGTH</span></code> is set, the first 8
-characters that old firmware sends still match. <code class="docutils literal notranslate"><span class="pre">tag_type</span></code> (e.g.
-<code class="docutils literal notranslate"><span class="pre">mifare_classic</span></code>) is stored on the token’s first check that sends it, and
-a tag reported as another type is denied. The HTTP API takes it as
-<code class="docutils literal notranslate"><span class="pre">tagType</span></code>.
-Response: <code class="docutils literal notranslate"><span class="pre">{&quot;access&quot;:</span> <span class="pre">true,</span> <span class="pre">&quot;workingtime&quot;:</span> <span class="pre">3600,</span> <span class="pre">&quot;end_time&quot;:</span> <span class="pre">&quot;23:59:59&quot;}</span></code>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">rfiding.check_access</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: <code class="docutils literal notranslate"><span class="pre">token</span></code>, and optionally <code class="docutils literal notranslate"><span class="pre">compartment</span></code>, <code class="docutils literal notranslate"><span class="pre">tag_type</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">nonce</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">token</span></code> is the full token UID. While <code class="docutils literal notranslate"><span class="pre">TOKEN_ID_LEGACY_LENGTH</span></code> is set, the
+first 8 characters that old firmware sends still match. The server stores
+<code class="docutils literal notranslate"><span class="pre">tag_type</span></code>, such as <code class="docutils literal notranslate"><span class="pre">mifare_classic</span></code>, at the first check that sends it.
+It denies a token that reports another type later. The HTTP API takes the
+same value as <code class="docutils literal notranslate"><span class="pre">tagType</span></code>.</p>
+<p>Response: <code class="docutils literal notranslate"><span class="pre">{&quot;access&quot;:</span> <span class="pre">true,</span> <span class="pre">&quot;workingtime&quot;:</span> <span class="pre">3600,</span> <span class="pre">&quot;end_time&quot;:</span> <span class="pre">&quot;23:59:59&quot;}</span></code>
 or <code class="docutils literal notranslate"><span class="pre">{&quot;access&quot;:</span> <span class="pre">false,</span> <span class="pre">&quot;error&quot;:</span> <span class="pre">&quot;No</span> <span class="pre">Access!&quot;}</span></code>. A denied access is a
-successful call; <code class="docutils literal notranslate"><span class="pre">on_error</span></code> only runs if the request itself failed.</p>
+successful call. <code class="docutils literal notranslate"><span class="pre">on_error</span></code> runs only if the request itself failed.</p>
+<p>If the request has a <code class="docutils literal notranslate"><span class="pre">nonce</span></code>, both responses return it. The machine
+compares the values, to ignore a late or replayed response.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">rfiding.config</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: optional <code class="docutils literal notranslate"><span class="pre">firmware_version</span></code> and <code class="docutils literal notranslate"><span class="pre">ip_address</span></code>, stored on the
-machine. Response: the configuration. Logged as a boot.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">rfiding.config</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: optionally <code class="docutils literal notranslate"><span class="pre">firmware_version</span></code> and <code class="docutils literal notranslate"><span class="pre">ip_address</span></code>, which the
+server stores on the machine. Response: the configuration. The server logs
+a boot.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">rfiding.disabled</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: optional <code class="docutils literal notranslate"><span class="pre">compartment</span></code> and <code class="docutils literal notranslate"><span class="pre">token</span></code>. Logs that the machine was
-locked again. Without a token, it is attributed to whoever enabled the
-machine (or compartment) last.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">rfiding.disabled</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">data</span></code>: optionally <code class="docutils literal notranslate"><span class="pre">compartment</span></code> and <code class="docutils literal notranslate"><span class="pre">token</span></code>. Logs that the machine
+locked again. Without a token, the server credits the person who unlocked
+the machine or the compartment last.</p>
 </dd>
 </dl>
-<p>ESPHome sends <code class="docutils literal notranslate"><span class="pre">homeassistant.action</span></code> calls to <strong>every</strong> connected client that
-subscribed to them, and the first answer wins. Only send requests while
-<code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">server</span> <span class="pre">verified</span></code> is on, and don’t let Home Assistant connect to
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>ESPHome sends <code class="docutils literal notranslate"><span class="pre">homeassistant.action</span></code> calls to <strong>every</strong> connected client
+that subscribed to them, and the first answer wins. Send requests only
+while <code class="docutils literal notranslate"><span class="pre">rfiding</span> <span class="pre">server</span> <span class="pre">verified</span></code> is on. Don’t let Home Assistant connect to
 rfiding machines with “Allow the device to perform Home Assistant actions”
-enabled.</p>
+turned on.</p>
+</div>
 </section>
 <section id="firmware">
 <h2>Firmware<a class="headerlink" href="#firmware" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">docs/client/esphome/rfiding-native-api.yaml</span></code> is a ready-made package for
-ESPHome 2025.10 or newer that implements all of the above. It replaces
-<code class="docutils literal notranslate"><span class="pre">components/api.yaml</span></code> and needs the <code class="docutils literal notranslate"><span class="pre">rfiding_api_key</span></code> substitution. Route
-the RFID access check through it while the server is verified, and fall back to
-HTTP otherwise:</p>
+<p><code class="docutils literal notranslate"><span class="pre">docs/client/esphome/rfiding-native-api.yaml</span></code> is a package for ESPHome
+2025.10 or newer that implements this page. It replaces
+<code class="docutils literal notranslate"><span class="pre">components/core/api.yaml</span></code> and needs the substitution <code class="docutils literal notranslate"><span class="pre">rfiding_api_key</span></code>.
+Send the access check through the package while the server is verified, and
+fall back to HTTP otherwise:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">condition</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">binary_sensor.is_on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rfiding_server_verified</span>
@@ -384,23 +419,23 @@ HTTP otherwise:</p>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="../../changes/index.html">
+          <a class="next-page" href="space.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Changelog</div>
+                <div class="title">Space state API</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="v1.html">
+          <a class="prev-page" href="v2.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">RFIDing API v1 (Legacy)</div>
+                <div class="title">HTTP API v2</div>
                 
               </div>
             </a>
@@ -435,10 +470,10 @@ HTTP otherwise:</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">ESPHome native API</a><ul>
-<li><a class="reference internal" href="#running-it">Running it</a></li>
-<li><a class="reference internal" href="#verifying-the-server">Verifying the server</a></li>
-<li><a class="reference internal" href="#actions-on-the-machine">Actions on the machine</a></li>
-<li><a class="reference internal" href="#requests-from-the-machine">Requests from the machine</a></li>
+<li><a class="reference internal" href="#requirements">Requirements</a></li>
+<li><a class="reference internal" href="#server-verification">Server verification</a></li>
+<li><a class="reference internal" href="#machine-actions">Machine actions</a></li>
+<li><a class="reference internal" href="#machine-requests">Machine requests</a></li>
 <li><a class="reference internal" href="#firmware">Firmware</a></li>
 </ul>
 </li>
@@ -451,7 +486,7 @@ HTTP otherwise:</p>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f27add2b"></script>
+</div><script src="../../_static/documentation_options.js?v=56dcb7b8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

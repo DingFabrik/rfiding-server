@@ -1,5 +1,13 @@
 .. toctree::
-    :caption: User Docs
+    :caption: User guide
     :maxdepth: 1
 
-    user/basics
+    user/concepts
+    user/access-rules
+    user/people
+    user/qualifications
+    user/machines
+    user/machine-settings
+    user/access-log
+    user/permissions
+    user/self-service

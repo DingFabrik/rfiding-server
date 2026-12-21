@@ -1,29 +1,47 @@
-RFIDing API v1 (Legacy)
-=======================
+.. index::
+    single: API v1
+
+HTTP API v1 (legacy)
+====================
 
 .. danger::
-   This is the legacy version of the API. It is recommended to use API v2 for new clients.
+   This is the API of old firmware. Use :doc:`v2` for new machines, and turn
+   v1 off with ``ENABLE_API_V1 = False`` once no machine uses it.
 
-.. http:get:: /api/machine/config
+The paths start with ``/api/v1/``. For old firmware, they also work without
+the version, starting with ``/api/``. The machine is identified by the
+parameter ``machine`` instead of ``mac_address``. The ``Api-Key`` header works
+as in v2.
 
-   The configuration of the machine.
+.. http:get:: /api/v1/machine/config
 
-   **Example request**:
-
-   .. sourcecode:: http
-
-      GET /api/chamine/check HTTP/1.1
-      Host: example.com
-      Accept: application/json
+   Returns the configuration of the machine, and logs a boot.
 
    **Example response**:
 
    .. sourcecode:: http
 
       HTTP/1.1 200 OK
-      Vary: Accept
-      Content-Type: text/json
+      Content-Type: application/json
 
-   :query machine: mac address of the machine
+      {"runtimer": 300000, "minPower": 10, "controlParameter": ""}
+
+   :query machine: the MAC address of the machine
+   :>json integer runtimer: the **Run Timer** in milliseconds
+   :>json integer minPower: the **Minimum Power** in watts
    :statuscode 200: no error
-   :statuscode 404: machine is not found
+   :statuscode 404: the machine doesn't exist or is **Inactive**
+
+.. http:get:: /api/v1/machine/check
+
+   Checks a token. The response is the same as in
+   :http:get:`/api/v2/machine/check`.
+
+   :query machine: the MAC address of the machine
+   :query tokenUid: the token UID in hex
+   :statuscode 200: access granted
+   :statuscode 403: access denied
+   :statuscode 404: the machine doesn't exist or is **Inactive**
+
+The space state is also available at ``/api/v1/space/status``.
+:doc:`space` describes it.

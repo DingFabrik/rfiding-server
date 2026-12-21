@@ -1,0 +1,751 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Upgrading" href="upgrading.html"><link rel="prev" title="Installation" href="installation.html">
+
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+        <title>Configuration - RFIDing 1.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">RFIDing 1.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  <span class="sidebar-brand-text">RFIDing 1.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Planning</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../planning/hardware.html">What to buy or build</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../planning/tokens.html">Supported tokens</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../planning/server.html">Server size and upkeep</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../user/concepts.html">Concepts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/access-rules.html">Access rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/people.html">People and tokens</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/qualifications.html">Qualifications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/machines.html">Machines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/machine-settings.html">Machine settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/access-log.html">Access log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/permissions.html">Permissions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../user/self-service.html">Self-service</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Administration</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="upgrading.html">Upgrading</a></li>
+<li class="toctree-l1"><a class="reference internal" href="backup.html">Backup and restore</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Management commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="monitoring.html">Monitoring</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Machines and API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../client/machine-setup.html">Machine setup</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../client/api.html">API</a><input aria-label="Toggle navigation of API" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/v2.html">HTTP API v2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/native.html">ESPHome native API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/space.html">Space state API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/rest.html">REST API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../client/api/v1.html">HTTP API v1 (legacy)</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Change history</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../changes/index.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changes/1.0.html">RFIDing 1.0</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/admin/configuration.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="configuration">
+<h1>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">¶</a></h1>
+<p>RFIDing reads its settings from <code class="docutils literal notranslate"><span class="pre">server/rfiding/settings.py</span></code>. Start from a
+copy of <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>. It imports <code class="docutils literal notranslate"><span class="pre">base_settings.py</span></code> and overrides
+the values that production needs. Restart all services after you change a
+setting.</p>
+<p>Each entry below gives the default from <code class="docutils literal notranslate"><span class="pre">base_settings.py</span></code> or from the code.
+Where <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code> sets another value, the entry says so.</p>
+<section id="django">
+<h2>Django<a class="headerlink" href="#django" title="Link to this heading">¶</a></h2>
+<p>These are standard <a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/settings/">Django settings</a>. The list only
+covers what RFIDing needs from them.</p>
+<section id="secret-key">
+<h3><code class="docutils literal notranslate"><span class="pre">SECRET_KEY</span></code><a class="headerlink" href="#secret-key" title="Link to this heading">¶</a></h3>
+<p>Signs sessions and tokens. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code> reads it from the
+<code class="docutils literal notranslate"><span class="pre">DJANGO_SECRET_KEY</span></code> environment variable and refuses to start without it.
+A new key logs out all users.</p>
+</section>
+<section id="allowed-hosts-csrf-trusted-origins">
+<h3><code class="docutils literal notranslate"><span class="pre">ALLOWED_HOSTS</span></code>, <code class="docutils literal notranslate"><span class="pre">CSRF_TRUSTED_ORIGINS</span></code><a class="headerlink" href="#allowed-hosts-csrf-trusted-origins" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">[]</span></code></p>
+<p>The host names of the website, and the origins that may submit forms. Example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ALLOWED_HOSTS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;rfiding.example.com&quot;</span><span class="p">]</span>
+<span class="n">CSRF_TRUSTED_ORIGINS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;https://rfiding.example.com&quot;</span><span class="p">]</span>
+</pre></div>
+</div>
+</section>
+<section id="time-zone">
+<h3><code class="docutils literal notranslate"><span class="pre">TIME_ZONE</span></code><a class="headerlink" href="#time-zone" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;UTC&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;Europe/Berlin&quot;</span></code>.</p>
+<p>The time zone of the space. Schedules, holidays, and qualification dates use
+it, so it must match where the machines are.</p>
+</section>
+<section id="databases">
+<h3><code class="docutils literal notranslate"><span class="pre">DATABASES</span></code><a class="headerlink" href="#databases" title="Link to this heading">¶</a></h3>
+<p>Default: SQLite in <code class="docutils literal notranslate"><span class="pre">server/db.sqlite3</span></code>.</p>
+<p>Use PostgreSQL or MySQL in production.</p>
+</section>
+<section id="static-root">
+<h3><code class="docutils literal notranslate"><span class="pre">STATIC_ROOT</span></code><a class="headerlink" href="#static-root" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;/var/www/example.com/static/&quot;</span></code></p>
+<p>The directory that <code class="docutils literal notranslate"><span class="pre">collectstatic</span></code> fills. The reverse proxy serves it at
+<code class="docutils literal notranslate"><span class="pre">/public/</span></code>, the value of <code class="docutils literal notranslate"><span class="pre">STATIC_URL</span></code>.</p>
+</section>
+<section id="mailers">
+<h3><code class="docutils literal notranslate"><span class="pre">MAILERS</span></code><a class="headerlink" href="#mailers" title="Link to this heading">¶</a></h3>
+<p>The mail server for login codes, expiry warnings, and the email space
+reporter. Set <code class="docutils literal notranslate"><span class="pre">host</span></code>, <code class="docutils literal notranslate"><span class="pre">port</span></code>, <code class="docutils literal notranslate"><span class="pre">username</span></code>, <code class="docutils literal notranslate"><span class="pre">password</span></code>, and <code class="docutils literal notranslate"><span class="pre">use_tls</span></code>
+in <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code>. Keep the <code class="docutils literal notranslate"><span class="pre">timeout</span></code>: the server sends mail inside requests,
+and a hanging mail server would block them.</p>
+</section>
+<section id="default-from-email">
+<h3><code class="docutils literal notranslate"><span class="pre">DEFAULT_FROM_EMAIL</span></code><a class="headerlink" href="#default-from-email" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;webmaster&#64;localhost&quot;</span></code></p>
+<p>The sender of login codes, expiry warnings, and the email space reporter. Set
+it to an address that your mail server may send from.
+<code class="docutils literal notranslate"><span class="pre">manage.py</span> <span class="pre">check</span> <span class="pre">--deploy</span></code> warns about the default.</p>
+</section>
+<section id="logging">
+<h3><code class="docutils literal notranslate"><span class="pre">LOGGING</span></code><a class="headerlink" href="#logging" title="Link to this heading">¶</a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code> off, the default emails each error and each unknown token to
+<code class="docutils literal notranslate"><span class="pre">ADMINS</span></code>. Slow queries always go to stderr. The Celery worker and the
+machine manager log to stderr, so their messages end up in the journal of
+their systemd units.</p>
+</section>
+</section>
+<section id="services">
+<h2>Services<a class="headerlink" href="#services" title="Link to this heading">¶</a></h2>
+<section id="caches">
+<h3><code class="docutils literal notranslate"><span class="pre">CACHES</span></code><a class="headerlink" href="#caches" title="Link to this heading">¶</a></h3>
+<p>Default: a per-process memory cache. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: Redis database
+<code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p>The processes must share the cache, or a new holiday applies in one process
+and not in another. <code class="docutils literal notranslate"><span class="pre">manage.py</span> <span class="pre">check</span> <span class="pre">--deploy</span></code> warns about a per-process
+cache.</p>
+</section>
+<section id="channel-layers">
+<h3><code class="docutils literal notranslate"><span class="pre">CHANNEL_LAYERS</span></code><a class="headerlink" href="#channel-layers" title="Link to this heading">¶</a></h3>
+<p>Default: none. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: Redis database <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p>
+<p>Carries messages between the web server and the machine manager, and feeds
+the live pages. Every process must point at the same Redis.</p>
+</section>
+<section id="celery-broker-url">
+<h3><code class="docutils literal notranslate"><span class="pre">CELERY_BROKER_URL</span></code><a class="headerlink" href="#celery-broker-url" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;redis://localhost:6379/0&quot;</span></code></p>
+<p>The queue for access log entries and periodic tasks.</p>
+</section>
+<section id="health-check-url">
+<h3><code class="docutils literal notranslate"><span class="pre">HEALTH_CHECK_URL</span></code><a class="headerlink" href="#health-check-url" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p>
+<p>The address of the website, such as <code class="docutils literal notranslate"><span class="pre">&quot;https://rfiding.example.com&quot;</span></code>.
+<code class="docutils literal notranslate"><span class="pre">manage.py</span> <span class="pre">check</span> <span class="pre">--tag</span> <span class="pre">services</span></code> asks the web server at this address which
+version it runs.</p>
+</section>
+<section id="rfiding-build-id">
+<h3><code class="docutils literal notranslate"><span class="pre">RFIDING_BUILD_ID</span></code><a class="headerlink" href="#rfiding-build-id" title="Link to this heading">¶</a></h3>
+<p>An environment variable, not a setting. Each process computes its version
+from the source code and the dependencies. If you deploy without the source
+tree, set the same value, such as the git commit, for all services and for the
+check.</p>
+</section>
+</section>
+<section id="security">
+<h2>Security<a class="headerlink" href="#security" title="Link to this heading">¶</a></h2>
+<section id="secure-proxy-ssl-header-secure-ssl-redirect">
+<h3><code class="docutils literal notranslate"><span class="pre">SECURE_PROXY_SSL_HEADER</span></code>, <code class="docutils literal notranslate"><span class="pre">SECURE_SSL_REDIRECT</span></code><a class="headerlink" href="#secure-proxy-ssl-header-secure-ssl-redirect" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: trust <code class="docutils literal notranslate"><span class="pre">X-Forwarded-Proto</span></code>, and redirect HTTP to HTTPS.</p>
+<p>The redirect loops if the proxy doesn’t set <code class="docutils literal notranslate"><span class="pre">X-Forwarded-Proto</span></code>. To run
+without TLS, turn off <code class="docutils literal notranslate"><span class="pre">SECURE_SSL_REDIRECT</span></code> and the secure cookies.
+<a class="reference internal" href="installation.html"><span class="doc">Installation</span></a> lists the values.</p>
+</section>
+<section id="secure-hsts-seconds">
+<h3><code class="docutils literal notranslate"><span class="pre">SECURE_HSTS_SECONDS</span></code><a class="headerlink" href="#secure-hsts-seconds" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">3600</span></code></p>
+<p>Raise it to a year (<code class="docutils literal notranslate"><span class="pre">31536000</span></code>) once HTTPS works for all users and all
+machines.</p>
+</section>
+<section id="rest-framework-num-proxies">
+<h3><code class="docutils literal notranslate"><span class="pre">REST_FRAMEWORK[&quot;NUM_PROXIES&quot;]</span></code><a class="headerlink" href="#rest-framework-num-proxies" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code>. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p>The number of reverse proxies in front of the web server. Rate limits and the
+login lockout use the client address that the last proxy added to
+<code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code>. A wrong value lets clients fake their address.</p>
+</section>
+<section id="rest-framework-default-throttle-rates">
+<h3><code class="docutils literal notranslate"><span class="pre">REST_FRAMEWORK[&quot;DEFAULT_THROTTLE_RATES&quot;]</span></code><a class="headerlink" href="#rest-framework-default-throttle-rates" title="Link to this heading">¶</a></h3>
+<p>Default:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;user&quot;</span><span class="p">:</span> <span class="s2">&quot;1000/hour&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;machine_register&quot;</span><span class="p">:</span> <span class="s2">&quot;30/hour&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;space_state_secret&quot;</span><span class="p">:</span> <span class="s2">&quot;10/hour&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">user</span></code> limits REST API clients. <code class="docutils literal notranslate"><span class="pre">machine_register</span></code> limits registration
+requests per address. <code class="docutils literal notranslate"><span class="pre">space_state_secret</span></code> limits wrong space secrets per
+address. Access checks are never limited.</p>
+</section>
+<section id="axes-failure-limit-axes-cooloff-time">
+<h3><code class="docutils literal notranslate"><span class="pre">AXES_FAILURE_LIMIT</span></code>, <code class="docutils literal notranslate"><span class="pre">AXES_COOLOFF_TIME</span></code><a class="headerlink" href="#axes-failure-limit-axes-cooloff-time" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">5</span></code> failed logins, <code class="docutils literal notranslate"><span class="pre">1</span></code> hour.</p>
+<p>After that many failed logins for one email address from one IP address, the
+website blocks the pair for that many hours.</p>
+</section>
+</section>
+<section id="space">
+<h2>Space<a class="headerlink" href="#space" title="Link to this heading">¶</a></h2>
+<section id="space-name">
+<h3><code class="docutils literal notranslate"><span class="pre">SPACE_NAME</span></code><a class="headerlink" href="#space-name" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;Makerspace&quot;</span></code></p>
+<p>The name of the space. The website, emails, and space reporters show it.</p>
+</section>
+<section id="space-contact">
+<h3><code class="docutils literal notranslate"><span class="pre">SPACE_CONTACT</span></code><a class="headerlink" href="#space-contact" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;01234</span> <span class="pre">/</span> <span class="pre">123456&quot;</span></code>, a placeholder. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p>
+<p>A phone number or an address of the space. The public page <code class="docutils literal notranslate"><span class="pre">/space/status</span></code>
+shows it. An empty value hides it.</p>
+</section>
+<section id="space-state-secret">
+<h3><code class="docutils literal notranslate"><span class="pre">SPACE_STATE_SECRET</span></code><a class="headerlink" href="#space-state-secret" title="Link to this heading">¶</a></h3>
+<p>The secret that clients send to open or close the space.
+<code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code> reads it from the <code class="docutils literal notranslate"><span class="pre">SPACE_STATE_SECRET</span></code> environment
+variable and refuses to start without it.</p>
+</section>
+<section id="space-reporters">
+<h3><code class="docutils literal notranslate"><span class="pre">SPACE_REPORTERS</span></code><a class="headerlink" href="#space-reporters" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">[]</span></code></p>
+<p>Where the server announces a change of the space state. Each entry names a
+reporter class in <code class="docutils literal notranslate"><span class="pre">TYPE</span></code> and its options in <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">SPACE_REPORTERS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;TYPE&quot;</span><span class="p">:</span> <span class="s2">&quot;space.reporters.SlackReporter&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;SETTINGS&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;SLACK_TOKEN&quot;</span><span class="p">:</span> <span class="s2">&quot;xoxb-...&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;SLACK_CHANNEL&quot;</span><span class="p">:</span> <span class="s2">&quot;#space&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;SLACK_BOT_NAME&quot;</span><span class="p">:</span> <span class="s2">&quot;Door&quot;</span><span class="p">,</span>
+        <span class="p">},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;TYPE&quot;</span><span class="p">:</span> <span class="s2">&quot;space.reporters.EmailReporter&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;SETTINGS&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;RECIPIENTS&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;board@example.com&quot;</span><span class="p">]},</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;TYPE&quot;</span><span class="p">:</span> <span class="s2">&quot;space.reporters.HttpReporter&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;SETTINGS&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;URL&quot;</span><span class="p">:</span> <span class="s2">&quot;https://example.com/state&quot;</span><span class="p">,</span> <span class="s2">&quot;PARAMS&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;...&quot;</span><span class="p">}},</span>
+    <span class="p">},</span>
+<span class="p">]</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">HttpReporter</span></code> sends a GET request to <code class="docutils literal notranslate"><span class="pre">URL</span></code> with <code class="docutils literal notranslate"><span class="pre">state=1</span></code> or
+<code class="docutils literal notranslate"><span class="pre">state=0</span></code>. To call two different addresses instead, set <code class="docutils literal notranslate"><span class="pre">OPEN_URL</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CLOSE_URL</span></code>. <code class="docutils literal notranslate"><span class="pre">ConsoleReporter</span></code> prints the state, for tests.</p>
+<p>The reporters run inside the request that changes the state, with a timeout
+of 5 seconds each. A failing reporter is logged and doesn’t stop the change.</p>
+</section>
+</section>
+<section id="machines">
+<h2>Machines<a class="headerlink" href="#machines" title="Link to this heading">¶</a></h2>
+<section id="enable-client-api">
+<h3><code class="docutils literal notranslate"><span class="pre">ENABLE_CLIENT_API</span></code><a class="headerlink" href="#enable-client-api" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+<p>Turns on the ESPHome native API. Run <code class="docutils literal notranslate"><span class="pre">manage.py</span> <span class="pre">machine_manager</span></code> when you
+set it. <code class="docutils literal notranslate"><span class="pre">manage.py</span> <span class="pre">check</span></code> warns when machines have an encryption key and
+this setting is off.</p>
+</section>
+<section id="esphome-verify-server">
+<h3><code class="docutils literal notranslate"><span class="pre">ESPHOME_VERIFY_SERVER</span></code><a class="headerlink" href="#esphome-verify-server" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
+<p>The server proves to each machine on the native API that the connection comes
+from the server. <a class="reference internal" href="../client/api/native.html"><span class="doc">ESPHome native API</span></a> describes how. Set it to <code class="docutils literal notranslate"><span class="pre">False</span></code>
+for firmware that doesn’t implement the <code class="docutils literal notranslate"><span class="pre">rfiding_authenticate</span></code> action. The
+connection is still encrypted and authenticated with the encryption key.</p>
+</section>
+<section id="enforce-api-keys">
+<h3><code class="docutils literal notranslate"><span class="pre">ENFORCE_API_KEYS</span></code><a class="headerlink" href="#enforce-api-keys" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+<p>With <code class="docutils literal notranslate"><span class="pre">True</span></code>, the HTTP API rejects machines without an <strong>API Key</strong>. With
+<code class="docutils literal notranslate"><span class="pre">False</span></code>, a machine without an API key needs no <code class="docutils literal notranslate"><span class="pre">Api-Key</span></code> header. A machine
+with an API key always needs the header. Set it to <code class="docutils literal notranslate"><span class="pre">True</span></code> once every machine
+has an API key. <a class="reference internal" href="../client/machine-setup.html"><span class="doc">Machine setup</span></a> shows how to add one.</p>
+</section>
+<section id="enable-api-v1-enable-api-v2">
+<h3><code class="docutils literal notranslate"><span class="pre">ENABLE_API_V1</span></code>, <code class="docutils literal notranslate"><span class="pre">ENABLE_API_V2</span></code><a class="headerlink" href="#enable-api-v1-enable-api-v2" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
+<p>Turn the HTTP API versions on or off. Turn off v1 when no machine uses it.</p>
+</section>
+<section id="enable-public-machine-pages">
+<h3><code class="docutils literal notranslate"><span class="pre">ENABLE_PUBLIC_MACHINE_PAGES</span></code><a class="headerlink" href="#enable-public-machine-pages" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
+<p>Shows each machine to visitors who are not logged in, with its location, its
+opening times, and its instructors.</p>
+</section>
+<section id="token-id-legacy-length">
+<h3><code class="docutils literal notranslate"><span class="pre">TOKEN_ID_LEGACY_LENGTH</span></code><a class="headerlink" href="#token-id-legacy-length" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">None</span></code>. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">8</span></code>.</p>
+<p>Old firmware sent only the first 8 characters of longer token UIDs. With this
+setting, a short and a full UID match if the short one starts the full one. A
+full UID then replaces the short serial, so tokens get their full UIDs over
+time. Set it to <code class="docutils literal notranslate"><span class="pre">None</span></code> once all machines run new firmware. Until then, any
+token whose UID starts like a short serial takes that record over.</p>
+</section>
+</section>
+<section id="access-log">
+<h2>Access log<a class="headerlink" href="#access-log" title="Link to this heading">¶</a></h2>
+<section id="access-log-duplicate-seconds">
+<h3><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_DUPLICATE_SECONDS</span></code><a class="headerlink" href="#access-log-duplicate-seconds" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">10</span></code></p>
+<p>Identical events within this many seconds get one entry.</p>
+</section>
+<section id="access-log-enabled-duration-max-seconds">
+<h3><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_ENABLED_DURATION_MAX_SECONDS</span></code><a class="headerlink" href="#access-log-enabled-duration-max-seconds" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">18000</span></code> (5 hours)</p>
+<p>A <strong>Disabled</strong> entry gets no duration if the machine was unlocked for longer.
+A longer duration usually means that a lock event was lost.</p>
+</section>
+<section id="access-log-anonymize-days-access-log-delete-days">
+<h3><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_ANONYMIZE_DAYS</span></code>, <code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_DELETE_DAYS</span></code><a class="headerlink" href="#access-log-anonymize-days-access-log-delete-days" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code> (off)</p>
+<p>The age in days after which <code class="docutils literal notranslate"><span class="pre">access_log.tasks.anonymize_old_access_log</span></code>
+removes the token from entries, and <code class="docutils literal notranslate"><span class="pre">access_log.tasks.delete_old_access_log</span></code>
+deletes entries. The tasks fail if their setting is <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</section>
+</section>
+<section id="people-and-notifications">
+<h2>People and notifications<a class="headerlink" href="#people-and-notifications" title="Link to this heading">¶</a></h2>
+<section id="enable-self-service">
+<h3><code class="docutils literal notranslate"><span class="pre">ENABLE_SELF_SERVICE</span></code><a class="headerlink" href="#enable-self-service" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
+<p>Lets people sign in with an emailed code to see their qualifications.
+<a class="reference internal" href="../user/self-service.html"><span class="doc">Self-service</span></a> describes the page and its settings.</p>
+</section>
+<section id="person-default-language">
+<h3><code class="docutils literal notranslate"><span class="pre">PERSON_DEFAULT_LANGUAGE</span></code><a class="headerlink" href="#person-default-language" title="Link to this heading">¶</a></h3>
+<p>Default: the first entry of <code class="docutils literal notranslate"><span class="pre">LANGUAGES</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;en&quot;</span></code>)</p>
+<p>The language of new people.</p>
+</section>
+<section id="person-enable-email-person-enable-slack-email">
+<h3><code class="docutils literal notranslate"><span class="pre">PERSON_ENABLE_EMAIL</span></code>, <code class="docutils literal notranslate"><span class="pre">PERSON_ENABLE_SLACK_EMAIL</span></code><a class="headerlink" href="#person-enable-email-person-enable-slack-email" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
+<p>Show the <strong>E-Mail address</strong> and <strong>Slack e-mail</strong> fields of people, and send
+notifications through those channels.</p>
+</section>
+<section id="person-slack-token">
+<h3><code class="docutils literal notranslate"><span class="pre">PERSON_SLACK_TOKEN</span></code><a class="headerlink" href="#person-slack-token" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+<p>The Slack bot token for messages to people. The bot needs the scopes to look
+up users by email, open conversations, and post messages.</p>
+</section>
+<section id="person-notification-templates">
+<h3><code class="docutils literal notranslate"><span class="pre">PERSON_NOTIFICATION_TEMPLATES</span></code><a class="headerlink" href="#person-notification-templates" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">{}</span></code></p>
+<p>The text of notifications. Without a template, people get “You have a new
+notification”. The templates use Django template syntax:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">PERSON_NOTIFICATION_TEMPLATES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;qualification_expiration&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;email&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;subject&quot;</span><span class="p">:</span> <span class="s2">&quot;Your qualification for {{ machine_name }} expires&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;body&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello {{ person_name }},</span><span class="se">\n\n</span><span class="s2">use {{ machine_name }} before {{ expires_at }}.&quot;</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;slack&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Your qualification for {{ machine_name }} expires on {{ expires_at }}.&quot;</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>All templates can use <code class="docutils literal notranslate"><span class="pre">person_name</span></code>, <code class="docutils literal notranslate"><span class="pre">person_email</span></code>, and <code class="docutils literal notranslate"><span class="pre">space_name</span></code>.
+An entry named <code class="docutils literal notranslate"><span class="pre">default</span></code> applies to types without their own entry.</p>
+</section>
+<section id="qualification-expiry-warning-days">
+<h3><code class="docutils literal notranslate"><span class="pre">QUALIFICATION_EXPIRY_WARNING_DAYS</span></code><a class="headerlink" href="#qualification-expiry-warning-days" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">7</span></code></p>
+<p>How many days ahead <code class="docutils literal notranslate"><span class="pre">people.tasks.notify_expiring_qualifications</span></code> warns
+people, and how many days ahead the website marks a qualification as
+expiring soon.</p>
+</section>
+<section id="person-detail-key-valid-hours">
+<h3><code class="docutils literal notranslate"><span class="pre">PERSON_DETAIL_KEY_VALID_HOURS</span></code><a class="headerlink" href="#person-detail-key-valid-hours" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">24</span></code></p>
+<p>How long a personal page link stays valid. A user creates the link in the
+Django admin with the action <strong>Generate a new self-service detail page key</strong>.</p>
+</section>
+</section>
+<section id="profiling">
+<h2>Profiling<a class="headerlink" href="#profiling" title="Link to this heading">¶</a></h2>
+<section id="slow-query-threshold-ms">
+<h3><code class="docutils literal notranslate"><span class="pre">SLOW_QUERY_THRESHOLD_MS</span></code><a class="headerlink" href="#slow-query-threshold-ms" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">500</span></code></p>
+<p>The Celery worker and the machine manager log every database query that
+takes at least this many milliseconds. <code class="docutils literal notranslate"><span class="pre">None</span></code> turns it off.</p>
+</section>
+<section id="silky-intercept-percent">
+<h3><code class="docutils literal notranslate"><span class="pre">SILKY_INTERCEPT_PERCENT</span></code><a class="headerlink" href="#silky-intercept-percent" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">100</span></code>. <code class="docutils literal notranslate"><span class="pre">settings.prod.py</span></code>: <code class="docutils literal notranslate"><span class="pre">10</span></code>.</p>
+<p>The share of requests that Silk records. <a class="reference internal" href="monitoring.html"><span class="doc">Monitoring</span></a> describes Silk.</p>
+</section>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="upgrading.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Upgrading</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="installation.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Installation</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2024, Dingfabrik e.V.
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Configuration</a><ul>
+<li><a class="reference internal" href="#django">Django</a><ul>
+<li><a class="reference internal" href="#secret-key"><code class="docutils literal notranslate"><span class="pre">SECRET_KEY</span></code></a></li>
+<li><a class="reference internal" href="#allowed-hosts-csrf-trusted-origins"><code class="docutils literal notranslate"><span class="pre">ALLOWED_HOSTS</span></code>, <code class="docutils literal notranslate"><span class="pre">CSRF_TRUSTED_ORIGINS</span></code></a></li>
+<li><a class="reference internal" href="#time-zone"><code class="docutils literal notranslate"><span class="pre">TIME_ZONE</span></code></a></li>
+<li><a class="reference internal" href="#databases"><code class="docutils literal notranslate"><span class="pre">DATABASES</span></code></a></li>
+<li><a class="reference internal" href="#static-root"><code class="docutils literal notranslate"><span class="pre">STATIC_ROOT</span></code></a></li>
+<li><a class="reference internal" href="#mailers"><code class="docutils literal notranslate"><span class="pre">MAILERS</span></code></a></li>
+<li><a class="reference internal" href="#default-from-email"><code class="docutils literal notranslate"><span class="pre">DEFAULT_FROM_EMAIL</span></code></a></li>
+<li><a class="reference internal" href="#logging"><code class="docutils literal notranslate"><span class="pre">LOGGING</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#services">Services</a><ul>
+<li><a class="reference internal" href="#caches"><code class="docutils literal notranslate"><span class="pre">CACHES</span></code></a></li>
+<li><a class="reference internal" href="#channel-layers"><code class="docutils literal notranslate"><span class="pre">CHANNEL_LAYERS</span></code></a></li>
+<li><a class="reference internal" href="#celery-broker-url"><code class="docutils literal notranslate"><span class="pre">CELERY_BROKER_URL</span></code></a></li>
+<li><a class="reference internal" href="#health-check-url"><code class="docutils literal notranslate"><span class="pre">HEALTH_CHECK_URL</span></code></a></li>
+<li><a class="reference internal" href="#rfiding-build-id"><code class="docutils literal notranslate"><span class="pre">RFIDING_BUILD_ID</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#security">Security</a><ul>
+<li><a class="reference internal" href="#secure-proxy-ssl-header-secure-ssl-redirect"><code class="docutils literal notranslate"><span class="pre">SECURE_PROXY_SSL_HEADER</span></code>, <code class="docutils literal notranslate"><span class="pre">SECURE_SSL_REDIRECT</span></code></a></li>
+<li><a class="reference internal" href="#secure-hsts-seconds"><code class="docutils literal notranslate"><span class="pre">SECURE_HSTS_SECONDS</span></code></a></li>
+<li><a class="reference internal" href="#rest-framework-num-proxies"><code class="docutils literal notranslate"><span class="pre">REST_FRAMEWORK[&quot;NUM_PROXIES&quot;]</span></code></a></li>
+<li><a class="reference internal" href="#rest-framework-default-throttle-rates"><code class="docutils literal notranslate"><span class="pre">REST_FRAMEWORK[&quot;DEFAULT_THROTTLE_RATES&quot;]</span></code></a></li>
+<li><a class="reference internal" href="#axes-failure-limit-axes-cooloff-time"><code class="docutils literal notranslate"><span class="pre">AXES_FAILURE_LIMIT</span></code>, <code class="docutils literal notranslate"><span class="pre">AXES_COOLOFF_TIME</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#space">Space</a><ul>
+<li><a class="reference internal" href="#space-name"><code class="docutils literal notranslate"><span class="pre">SPACE_NAME</span></code></a></li>
+<li><a class="reference internal" href="#space-contact"><code class="docutils literal notranslate"><span class="pre">SPACE_CONTACT</span></code></a></li>
+<li><a class="reference internal" href="#space-state-secret"><code class="docutils literal notranslate"><span class="pre">SPACE_STATE_SECRET</span></code></a></li>
+<li><a class="reference internal" href="#space-reporters"><code class="docutils literal notranslate"><span class="pre">SPACE_REPORTERS</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#machines">Machines</a><ul>
+<li><a class="reference internal" href="#enable-client-api"><code class="docutils literal notranslate"><span class="pre">ENABLE_CLIENT_API</span></code></a></li>
+<li><a class="reference internal" href="#esphome-verify-server"><code class="docutils literal notranslate"><span class="pre">ESPHOME_VERIFY_SERVER</span></code></a></li>
+<li><a class="reference internal" href="#enforce-api-keys"><code class="docutils literal notranslate"><span class="pre">ENFORCE_API_KEYS</span></code></a></li>
+<li><a class="reference internal" href="#enable-api-v1-enable-api-v2"><code class="docutils literal notranslate"><span class="pre">ENABLE_API_V1</span></code>, <code class="docutils literal notranslate"><span class="pre">ENABLE_API_V2</span></code></a></li>
+<li><a class="reference internal" href="#enable-public-machine-pages"><code class="docutils literal notranslate"><span class="pre">ENABLE_PUBLIC_MACHINE_PAGES</span></code></a></li>
+<li><a class="reference internal" href="#token-id-legacy-length"><code class="docutils literal notranslate"><span class="pre">TOKEN_ID_LEGACY_LENGTH</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#access-log">Access log</a><ul>
+<li><a class="reference internal" href="#access-log-duplicate-seconds"><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_DUPLICATE_SECONDS</span></code></a></li>
+<li><a class="reference internal" href="#access-log-enabled-duration-max-seconds"><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_ENABLED_DURATION_MAX_SECONDS</span></code></a></li>
+<li><a class="reference internal" href="#access-log-anonymize-days-access-log-delete-days"><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_ANONYMIZE_DAYS</span></code>, <code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_DELETE_DAYS</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#people-and-notifications">People and notifications</a><ul>
+<li><a class="reference internal" href="#enable-self-service"><code class="docutils literal notranslate"><span class="pre">ENABLE_SELF_SERVICE</span></code></a></li>
+<li><a class="reference internal" href="#person-default-language"><code class="docutils literal notranslate"><span class="pre">PERSON_DEFAULT_LANGUAGE</span></code></a></li>
+<li><a class="reference internal" href="#person-enable-email-person-enable-slack-email"><code class="docutils literal notranslate"><span class="pre">PERSON_ENABLE_EMAIL</span></code>, <code class="docutils literal notranslate"><span class="pre">PERSON_ENABLE_SLACK_EMAIL</span></code></a></li>
+<li><a class="reference internal" href="#person-slack-token"><code class="docutils literal notranslate"><span class="pre">PERSON_SLACK_TOKEN</span></code></a></li>
+<li><a class="reference internal" href="#person-notification-templates"><code class="docutils literal notranslate"><span class="pre">PERSON_NOTIFICATION_TEMPLATES</span></code></a></li>
+<li><a class="reference internal" href="#qualification-expiry-warning-days"><code class="docutils literal notranslate"><span class="pre">QUALIFICATION_EXPIRY_WARNING_DAYS</span></code></a></li>
+<li><a class="reference internal" href="#person-detail-key-valid-hours"><code class="docutils literal notranslate"><span class="pre">PERSON_DETAIL_KEY_VALID_HOURS</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#profiling">Profiling</a><ul>
+<li><a class="reference internal" href="#slow-query-threshold-ms"><code class="docutils literal notranslate"><span class="pre">SLOW_QUERY_THRESHOLD_MS</span></code></a></li>
+<li><a class="reference internal" href="#silky-intercept-percent"><code class="docutils literal notranslate"><span class="pre">SILKY_INTERCEPT_PERCENT</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=56dcb7b8"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>
