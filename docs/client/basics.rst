@@ -1,4 +1,0 @@
-Basic Client Setup
-==================
-
-TODO

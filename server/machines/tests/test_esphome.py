@@ -99,6 +99,19 @@ class HandleRequestTests(TestCase):
             Token.objects.get(serial="abc123").tag_type, "mifare_classic"
         )
 
+    def test_check_access_returns_the_nonce(self):
+        for token in ("ABC123", "unknown"):
+            result = handle_request(
+                self.machine.pk,
+                protocol.REQUEST_CHECK_ACCESS,
+                {"token": token, "nonce": "00c0ffee"},
+            )
+            self.assertEqual(result["nonce"], "00c0ffee", token)
+        result = handle_request(
+            self.machine.pk, protocol.REQUEST_CHECK_ACCESS, {"token": "ABC123"}
+        )
+        self.assertNotIn("nonce", result)
+
     def test_check_access_needs_token(self):
         with self.assertRaises(RequestError):
             handle_request(self.machine.pk, protocol.REQUEST_CHECK_ACCESS, {})

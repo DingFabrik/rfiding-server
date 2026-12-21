@@ -5,19 +5,19 @@
 ESPHome native API
 ==================
 
-Machines that have an **Encryption Key** and an **IP-Address** set speak the
-`ESPHome native API <https://esphome.io/components/api/>`_. The rfiding server
-keeps a connection to every such machine open (unless the machine is
-*Inactive*), reconnects whenever it drops, and uses it for both directions:
+Machines that have an **Encryption Key** and an **IP-Address** use the
+`ESPHome native API <https://esphome.io/components/api/>`_. The server keeps a
+connection open to every such machine that is not **Inactive**. It reconnects
+whenever the connection drops. The connection carries both directions:
 
-* the website shows the machine's live state and logs and sends commands,
-* the machine checks access, loads its configuration and reports events.
+* The website shows the machine's live state and log, and sends commands.
+* The machine checks access, loads its configuration, and reports events.
 
-The HTTP API (:doc:`v2`) stays available as a fallback, e.g. while the server
-is not connected yet.
+The :doc:`v2` stays available as a fallback, for example while the server is
+not connected yet.
 
-Running it
-----------
+Requirements
+------------
 
 The connections live in a separate process:
 
@@ -25,112 +25,126 @@ The connections live in a separate process:
 
    ./manage.py machine_manager
 
-The website and the manager talk through the channels layer, so
-``CHANNEL_LAYERS`` must point at Redis (``channels_redis``) in every process.
-``InMemoryChannelLayer`` only works inside a single process. Set
+The website and the manager talk through the channels layer. Point
+``CHANNEL_LAYERS`` at Redis (``channels_redis``) in every process.
+``InMemoryChannelLayer`` works only inside a single process. Set
 ``ENABLE_CLIENT_API = True`` to let the website use the manager.
 
-Saving a machine tells the manager right away: it connects, disconnects or
-reconnects when the address, keys or state change, and pushes the new
-configuration to the machine when only that changed. It also re-reads all
-machines every minute, which catches anything else that changed.
+When you save a machine, the website tells the manager at once. The manager
+connects, disconnects, or reconnects when the address, the keys, or the state
+change. When only the configuration changes, it pushes the new configuration
+to the machine. The manager also reads all machines again every minute, which
+catches any other change.
 
-Verifying the server
---------------------
+Server verification
+-------------------
 
 Anyone with the encryption key can connect to a machine, Home Assistant for
-example. To know that a connection comes from the rfiding server, the machine
-checks that the server knows its **API Key**:
+example. To know that a connection comes from the server, the machine checks
+that the server knows its **API Key**:
 
-#. When a client with ``client_info`` ``rfiding-server`` connects, the machine
-   publishes a random challenge in the ``rfiding challenge`` text sensor and
+#. A client connects with the ``client_info`` ``rfiding-server``. The machine
+   publishes a random challenge in the text sensor ``rfiding challenge``, and
    turns ``rfiding server verified`` off.
-#. The server calls the ``rfiding_authenticate`` action with
+#. The server calls the action ``rfiding_authenticate`` with
    ``signature = hex(HMAC-SHA256(api_key, "rfiding-server:" + challenge))``.
-#. The machine computes the same value and, if it matches, turns
-   ``rfiding server verified`` on. The server sees that and shows the machine as
-   verified on the website.
+#. The machine computes the same value. If the values match, it turns
+   ``rfiding server verified`` on. The server sees the change and shows the
+   machine as verified on the website.
 
 When the server disconnects, the machine starts over with a new challenge.
-Machines without an API key cannot verify the server. They still connect, but
-the website shows them as *Unverified*.
+A machine without an API key can't verify the server. It still connects, but
+the website shows it as *Unverified*.
 
-If your firmware doesn't implement this, set ``ESPHOME_VERIFY_SERVER = False``.
-The server then neither answers challenges nor shows machines as *Unverified*.
-The connection is still authenticated and encrypted with the encryption key.
+If your firmware doesn't implement the verification, set
+``ESPHOME_VERIFY_SERVER = False``. The server then doesn't answer challenges
+and doesn't show machines as *Unverified*. The encryption key still
+authenticates and encrypts the connection.
 
-Test vector: key ``secret``, challenge ``0123456789abcdef`` gives
+Test vector: the key ``secret`` and the challenge ``0123456789abcdef`` give
 ``edb17743faceece62694a2c3b77480e908df9041bb0c05594084dcaa6b0e73da``.
 
-Actions on the machine
-----------------------
+Machine actions
+---------------
 
 The server calls these ``api: actions:`` on the machine:
 
 ``rfiding_authenticate(signature: string)``
-   See above. Must answer with ``api.respond`` (``supports_response: status``).
+   See `Server verification`_. The action must answer with ``api.respond``
+   (``supports_response: status``).
 
 ``set_config(config: string)``
-   The configuration as JSON, the same object ``/api/v2/machine/config``
-   returns. Pushed after every connect and whenever it changes.
+   The configuration as JSON. It is the same object that
+   ``/api/v2/machine/config`` returns. The server pushes it after every
+   connect, and whenever it changes.
 
 ``enable``, ``disable``, ``restart``, ``reload_config``
-   Commands sent from the website or ``/api/v2/machine/control``. If the
-   machine has ``set_config``, *Reload Config* pushes the configuration
-   instead of calling ``reload_config``. A **Lock** only offers *Unlock*,
-   which calls ``enable``.
+   Commands from the website or from ``/api/v2/machine/control``. If the
+   machine has ``set_config``, **Reload Config** pushes the configuration
+   instead of calling ``reload_config``. A lock offers only **Unlock**, which
+   calls ``enable``.
 
 ``open_compartment(compartment: int)``
-   Lockers only: unlocks one compartment. Only compartments with a numeric
+   Lockers only. Unlocks one compartment. Only compartments with a numeric
    **Compartment ID** can be opened.
 
-Entities the server reads: ``device_state``, ``current_power_consumption``,
-``error_message``, ``rfiding_challenge`` and ``rfiding_server_verified``.
-Lockers also report a binary sensor named ``Compartment NN Locked`` per
-compartment (``compartment_01_locked`` for compartment ``1``), shown as
-open or closed in the locker's compartment table.
+The server reads these entities: ``device_state``,
+``current_power_consumption``, ``error_message``, ``rfiding_challenge``, and
+``rfiding_server_verified``. A locker also reports one binary sensor named
+``Compartment NN Locked`` per compartment, such as ``compartment_01_locked``
+for compartment ``1``. The compartment table of the locker shows each one as
+open or closed.
 
-Requests from the machine
--------------------------
+Machine requests
+----------------
 
 The machine sends requests with ``homeassistant.action``. The server answers
-calls with ``capture_response: true`` with a JSON object. All values in
+calls that have ``capture_response: true`` with a JSON object. All values in
 ``data`` are strings.
 
 ``rfiding.check_access``
-   ``data``: ``token``, optional ``compartment`` and ``tag_type``. ``token`` is
-   the full tag UID; while ``TOKEN_ID_LEGACY_LENGTH`` is set, the first 8
-   characters that old firmware sends still match. ``tag_type`` (e.g.
-   ``mifare_classic``) is stored on the token's first check that sends it, and
-   a tag reported as another type is denied. The HTTP API takes it as
-   ``tagType``.
+   ``data``: ``token``, and optionally ``compartment``, ``tag_type``, and
+   ``nonce``.
+
+   ``token`` is the full token UID. While ``TOKEN_ID_LEGACY_LENGTH`` is set, the
+   first 8 characters that old firmware sends still match. The server stores
+   ``tag_type``, such as ``mifare_classic``, at the first check that sends it.
+   It denies a token that reports another type later. The HTTP API takes the
+   same value as ``tagType``.
+
    Response: ``{"access": true, "workingtime": 3600, "end_time": "23:59:59"}``
    or ``{"access": false, "error": "No Access!"}``. A denied access is a
-   successful call; ``on_error`` only runs if the request itself failed.
+   successful call. ``on_error`` runs only if the request itself failed.
+
+   If the request has a ``nonce``, both responses return it. The machine
+   compares the values, to ignore a late or replayed response.
 
 ``rfiding.config``
-   ``data``: optional ``firmware_version`` and ``ip_address``, stored on the
-   machine. Response: the configuration. Logged as a boot.
+   ``data``: optionally ``firmware_version`` and ``ip_address``, which the
+   server stores on the machine. Response: the configuration. The server logs
+   a boot.
 
 ``rfiding.disabled``
-   ``data``: optional ``compartment`` and ``token``. Logs that the machine was
-   locked again. Without a token, it is attributed to whoever enabled the
-   machine (or compartment) last.
+   ``data``: optionally ``compartment`` and ``token``. Logs that the machine
+   locked again. Without a token, the server credits the person who unlocked
+   the machine or the compartment last.
 
-ESPHome sends ``homeassistant.action`` calls to **every** connected client that
-subscribed to them, and the first answer wins. Only send requests while
-``rfiding server verified`` is on, and don't let Home Assistant connect to
-rfiding machines with "Allow the device to perform Home Assistant actions"
-enabled.
+.. warning::
+
+   ESPHome sends ``homeassistant.action`` calls to **every** connected client
+   that subscribed to them, and the first answer wins. Send requests only
+   while ``rfiding server verified`` is on. Don't let Home Assistant connect to
+   rfiding machines with "Allow the device to perform Home Assistant actions"
+   turned on.
 
 Firmware
 --------
 
-``docs/client/esphome/rfiding-native-api.yaml`` is a ready-made package for
-ESPHome 2025.10 or newer that implements all of the above. It replaces
-``components/api.yaml`` and needs the ``rfiding_api_key`` substitution. Route
-the RFID access check through it while the server is verified, and fall back to
-HTTP otherwise:
+``docs/client/esphome/rfiding-native-api.yaml`` is a package for ESPHome
+2025.10 or newer that implements this page. It replaces
+``components/core/api.yaml`` and needs the substitution ``rfiding_api_key``.
+Send the access check through the package while the server is verified, and
+fall back to HTTP otherwise:
 
 .. code-block:: yaml
 

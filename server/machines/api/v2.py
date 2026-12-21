@@ -114,12 +114,16 @@ class CheckMachineAccessView(BaseAPIView):
         compartmentID = request.GET.get("compartmentID", None)
 
         return check_access_response(
-            self.machine, tokenID, compartmentID, request.GET.get("tagType") or None
+            self.machine,
+            tokenID,
+            compartmentID,
+            request.GET.get("tagType") or None,
+            request.GET.get("nonce"),
         )
 
 class MachineDisableView(BaseAPIView):
     permission_classes = [MachineApiKeyPermission]
-    required_get_parameters = ["mac_address", "tokenUid"]
+    required_get_parameters = ["mac_address"]
 
     def get(self, request, format=None):
         log_machine_disabled(

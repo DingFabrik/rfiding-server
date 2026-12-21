@@ -359,9 +359,14 @@ def run_access_check(machine, tokenID, compartmentID=None, tag_type=None):
             log_access(machine, token_id, LOG_TYPE_UNSUCCESSFUL, reason=reason)
 
 
-def check_access_response(machine, tokenID, compartmentID=None, tag_type=None):
+def check_access_response(
+    machine, tokenID, compartmentID=None, tag_type=None, nonce=None
+):
     """Runs check_access and turns the outcome into an API response."""
     status_code, data = run_access_check(machine, tokenID, compartmentID, tag_type)
+    if nonce is not None:
+        # Lets the machine tell this response from a late or replayed one.
+        data["nonce"] = nonce
     return Response(data, status=status_code)
 
 

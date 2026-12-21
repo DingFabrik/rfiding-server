@@ -2,6 +2,8 @@
 
 .. include:: ../README.rst
 
+.. include:: toc-planning.rst
+
 .. include:: toc-user.rst
 
 .. include:: toc-admin.rst

@@ -1,6 +1,6 @@
 .. toctree::
-    :caption: Client Docs
-    :maxdepth: 3
+    :caption: Machines and API
+    :maxdepth: 2
 
-    client/basics
+    client/machine-setup
     client/api

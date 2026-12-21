@@ -1,0 +1,24 @@
+# systemd unit for Celery beat, which starts the periodic tasks.
+[Unit]
+Description=rfiding Celery beat
+After=network-online.target redis-server.service
+Wants=network-online.target redis-server.service
+
+[Service]
+Type=simple
+User=rfiding
+Group=rfiding
+WorkingDirectory=/opt/rfiding-server/server
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/etc/rfiding.env
+ExecStart=/opt/rfiding-server/.venv/bin/celery -A rfiding beat -S django
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

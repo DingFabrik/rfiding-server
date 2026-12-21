@@ -212,6 +212,14 @@ class CheckMachineAccessViewV2Tests(APITestCase):
         log = AccessLog.objects.get()
         self.assertEqual((log.type, log.machine, log.token), (LOG_TYPE_ENABLED, self.machine, self.token))
 
+    def test_nonce_is_returned(self):
+        for token, status_code in (("456", 200), ("abc", 403)):
+            params = {"mac_address": "aabbccddeeff", "tokenUid": token}
+            response = self.client.get(self.url, {**params, "nonce": "00c0ffee"})
+            self.assertEqual(response.status_code, status_code)
+            self.assertEqual(response.json()["nonce"], "00c0ffee")
+            self.assertNotIn("nonce", self.client.get(self.url, params).json())
+
     def test_unexpected_error_is_caught_and_logs_unsuccessful(self):
         with patch(
             "machines.api.common.check_access", side_effect=RuntimeError("boom")
@@ -398,6 +406,21 @@ class MachineDisableViewTests(APITestCase):
         self.assertAlmostEqual(
             log.enabled_duration.total_seconds(), 300, delta=5
         )
+
+    def test_disable_without_token_is_attributed_to_whoever_enabled_it(self):
+        person = Person.objects.create(name="Ada", email="ada@example.com")
+        token = Token.objects.create(serial="abc", person=person)
+        AccessLog.objects.create(
+            machine=self.machine,
+            token=token,
+            type=LOG_TYPE_ENABLED,
+            timestamp=timezone.now() - timedelta(minutes=5),
+        )
+        response = self.client.get(self.url, {"mac_address": "aabbccddeeff"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        log = AccessLog.objects.get(type=LOG_TYPE_DISABLED)
+        self.assertEqual((log.machine, log.token), (self.machine, token))
+        self.assertAlmostEqual(log.enabled_duration.total_seconds(), 300, delta=5)
 
 
 class MachineControlViewTests(APITestCase):

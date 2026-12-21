@@ -1,6 +1,6 @@
-# systemd unit for the ESPHome machine manager (`manage.py machine_manager`).
+# systemd unit for the web server.
 [Unit]
-Description=rfiding machine manager (ESPHome native API)
+Description=rfiding web server
 After=network-online.target redis-server.service
 Wants=network-online.target redis-server.service
 
@@ -10,10 +10,8 @@ User=rfiding
 Group=rfiding
 WorkingDirectory=/opt/rfiding-server/server
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/opt/rfiding-server/venv/bin/python manage.py machine_manager
-# The manager closes all connections on SIGTERM.
-KillSignal=SIGTERM
-TimeoutStopSec=15
+EnvironmentFile=/etc/rfiding.env
+ExecStart=/opt/rfiding-server/.venv/bin/daphne -b 127.0.0.1 -p 8000 rfiding.asgi:application
 Restart=always
 RestartSec=5
 

@@ -40,6 +40,9 @@ def check_access(machine, data):
     )
     result = dict(result)
     result["access"] = status_code == status.HTTP_200_OK
+    if "nonce" in data:
+        # Lets the machine tell this response from a late or replayed one.
+        result["nonce"] = data["nonce"]
     return result
 
 
