@@ -42,6 +42,19 @@ An expired qualification shows "Ask an instructor to renew."
 **No qualification needed** lists the active machines that everyone can use,
 with their permission level.
 
+**My tokens** lists the person's tokens with their label, or the last 4
+characters of the serial.
+
+Disable a lost token
+--------------------
+
+#. Click **Disable** next to the token.
+#. Read the warning, and click **Disable token**.
+
+Machines refuse the token at once. The person can't enable it again: a user
+does that on the token's page. The server sends an email with a link to that
+page to the addresses in ``ADMINS``. Without ``ADMINS``, it sends no email.
+
 Settings
 --------
 

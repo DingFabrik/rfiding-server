@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktrans with name=person %}{{ name }} disabled this token on the self-service page:{% endblocktrans %}
+
+{% trans "Token" %}: {{ token.format_label|default:token.serial }}
+{{ link }}
+
+{% trans "It can't be used until someone enables it again." %}
+{% endautoescape %}

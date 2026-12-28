@@ -339,6 +339,12 @@ Default: ``True``
 Lets people sign in with an emailed code to see their qualifications.
 :doc:`/user/self-service` describes the page and its settings.
 
+People can also disable their own tokens there. Django then emails the
+addresses in ``ADMINS``, for example ``["admin@example.com"]``, from the address
+in ``SERVER_EMAIL``. ``ADMINS`` is empty by default, so set it to get these
+emails. The same addresses get the error emails that :doc:`monitoring`
+describes.
+
 ``PERSON_LOGIN_FIELDS``
 ^^^^^^^^^^^^^^^^^^^^^^^
 

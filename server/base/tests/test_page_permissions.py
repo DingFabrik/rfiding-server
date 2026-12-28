@@ -98,6 +98,7 @@ PAGES_WITHOUT_PERMISSION = {
     "home", "search-universal", "health-version", "login", "logout", "password_change", "password_change_done",
     "about", "changelog", "changelog-detail", "space:status",
     "people:public-detail", "people:me", "people:me-login", "people:me-verify", "people:me-logout",
+    "people:me-disable-token",
     "users:profile", "users:change_password",
     "users:widgets:home", "users:widgets:create", "users:widgets:reorder", "users:widgets:update",
     "users:widgets:delete",

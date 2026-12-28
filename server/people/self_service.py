@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import mail_admins, send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import formats, timezone, translation
@@ -84,6 +84,27 @@ def send_login_code(request, person):
         body = render_to_string("emails/login_code_body.txt", context)
     send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [person.email])
     logger.info("Sent self-service login code to %s", person)
+
+
+def disable_token(request, person, token):
+    """Disable a token its owner reported, and tell the administrators (ADMINS)."""
+    token.is_active = False
+    # save() so the audit log records the change
+    token.save(update_fields=["is_active", "updated"])
+    logger.info("%s disabled their token %s", person, token.pk)
+    context = {
+        "person": person,
+        "token": token,
+        "link": request.build_absolute_uri(token.get_absolute_url()),
+    }
+    try:
+        mail_admins(
+            render_to_string("emails/token_disabled_subject.txt", context).strip(),
+            render_to_string("emails/token_disabled_body.txt", context),
+        )
+    except Exception:
+        # The token is disabled either way, which matters more to its owner.
+        logger.exception("Failed to notify the administrators about token %s", token.pk)
 
 
 @dataclass

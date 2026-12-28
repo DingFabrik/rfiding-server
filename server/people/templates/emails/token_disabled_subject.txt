@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktrans with name=person %}{{ name }} disabled a token{% endblocktrans %}{% endautoescape %}

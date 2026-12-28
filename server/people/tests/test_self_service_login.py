@@ -11,6 +11,7 @@ from machines.models import Machine
 from people.checks import check_login_fields
 from people.models import Person, Qualification
 from people.self_service import SESSION_KEY
+from tokens.models import Token
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -273,6 +274,119 @@ class LoginFieldsTests(TestCase):
         self.assertEqual(check_login_fields(None), [])
         with override_settings(PERSON_LOGIN_FIELDS="phone"):
             self.assertEqual([e.id for e in check_login_fields(None)], ["people.E001"])
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    ADMINS=["admin@example.com"],
+)
+class DisableTokenTests(TestCase):
+    def setUp(self):
+        self.person = Person.objects.create(name="Lena <Vogt>", email="lena@example.com")
+        self.other = Person.objects.create(name="Other", email="other@example.com")
+        self.token = Token.objects.create(serial="04a1b2c3d4e5f6", person=self.person)
+        self.url = reverse("people:me-disable-token", args=[self.token.pk])
+        session = self.client.session
+        session[SESSION_KEY] = {
+            "id": self.person.pk,
+            "expires": (timezone.now() + timedelta(hours=1)).timestamp(),
+        }
+        session.save()
+
+    def is_active(self):
+        self.token.refresh_from_db()
+        return self.token.is_active
+
+    def test_page_lists_own_current_tokens_without_their_serial(self):
+        Token.objects.create(serial="aaaa1111", person=self.other)
+        Token.objects.create(serial="bbbb2222", person=self.person).archive()
+        response = self.client.get(reverse("people:me"))
+        self.assertEqual(list(response.context["tokens"]), [self.token])
+        self.assertContains(response, "…e5f6")
+        self.assertNotContains(response, self.token.serial)
+        self.assertContains(response, self.url)
+        self.assertContains(response, "until it is enabled again")
+
+    def test_disables_the_token_and_notifies_the_admins(self):
+        response = self.client.post(self.url, follow=True)
+        self.assertFalse(self.is_active())
+        self.assertNotContains(response, self.url)
+        self.assertContains(response, "Contact the staff to enable it again.")
+        [message] = mail.outbox
+        self.assertEqual(message.to, ["admin@example.com"])
+        self.assertIn("Lena <Vogt>", message.subject)
+        self.assertIn(self.token.get_absolute_url(), message.body)
+
+        self.client.post(self.url)
+        self.assertFalse(self.is_active())
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_disabled_even_if_the_email_fails(self):
+        with patch("people.self_service.mail_admins", side_effect=OSError), self.assertLogs(
+            "people.self_service", "ERROR"
+        ):
+            self.assertRedirects(self.client.post(self.url), reverse("people:me"))
+        self.assertFalse(self.is_active())
+
+    def test_get_does_not_disable(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.assertTrue(self.is_active())
+
+    def assert_cannot_disable(self, token, status_code, data=None):
+        url = reverse("people:me-disable-token", args=[token.pk])
+        self.assertEqual(self.client.post(url, data).status_code, status_code)
+        token.refresh_from_db()
+        self.assertTrue(token.is_active)
+        self.assertEqual(mail.outbox, [])
+
+    def test_cannot_disable_the_token_of_someone_else(self):
+        token = Token.objects.create(serial="aaaa1111", person=self.other)
+        self.assert_cannot_disable(token, 404)
+        # Submitted values must not decide whose token it is.
+        self.assert_cannot_disable(
+            token, 404, {"person": self.other.pk, "token": self.token.pk}
+        )
+        self.assertTrue(self.is_active())
+
+    def test_only_the_chosen_token_is_disabled(self):
+        second = Token.objects.create(serial="bbbb2222", person=self.person)
+        others = Token.objects.create(serial="aaaa1111", person=self.other)
+        self.client.post(self.url)
+        self.assertFalse(self.is_active())
+        for token in (second, others):
+            token.refresh_from_db()
+            self.assertTrue(token.is_active)
+
+    def test_cannot_disable_a_token_that_was_given_to_someone_else(self):
+        Token.objects.filter(pk=self.token.pk).update(person=self.other)
+        self.assert_cannot_disable(self.token, 404)
+
+    def test_staff_login_does_not_give_access_to_tokens_of_others(self):
+        from users.models import RFIDingUser
+
+        self.client.force_login(
+            RFIDingUser.objects.create_superuser("staff@example.com", password="pw")
+        )
+        token = Token.objects.create(serial="aaaa1111", person=self.other)
+        self.assert_cannot_disable(token, 404)
+        # Signed in as staff only: sent to the self-service login.
+        self.client.post(reverse("people:me-logout"))
+        self.assert_cannot_disable(token, 302)
+
+    def test_deactivated_person_cannot_disable_tokens(self):
+        Person.objects.filter(pk=self.person.pk).update(is_active=False)
+        self.assert_cannot_disable(self.token, 302)
+
+    def test_archived_token_is_not_found(self):
+        Token.objects.filter(pk=self.token.pk).update(archived=timezone.now())
+        self.assert_cannot_disable(self.token, 404)
+
+    def test_needs_a_signed_in_person(self):
+        self.client.post(reverse("people:me-logout"))
+        self.assertRedirects(self.client.post(self.url), reverse("people:me-login"))
+        with override_settings(ENABLE_SELF_SERVICE=False):
+            self.assertEqual(self.client.post(self.url).status_code, 404)
+        self.assertTrue(self.is_active())
 
 
 class StaffLoginPageTests(TestCase):

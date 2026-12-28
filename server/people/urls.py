@@ -15,6 +15,11 @@ urlpatterns = [
     path("me/login", views.SelfServiceLoginView.as_view(), name="me-login"),
     path("me/verify", views.SelfServiceVerifyView.as_view(), name="me-verify"),
     path("me/logout", views.SelfServiceLogoutView.as_view(), name="me-logout"),
+    path(
+        "me/tokens/<int:pk>/disable",
+        views.SelfServiceDisableTokenView.as_view(),
+        name="me-disable-token",
+    ),
     path("", views.PersonListView.as_view(), name="list"),
     path("<int:pk>", views.PersonDetailView.as_view(), name="detail"),
     path("add", views.PersonCreateView.as_view(), name="create"),

@@ -40,6 +40,7 @@ from .forms import (
 from .self_service import (
     PENDING_LOGIN_SESSION_KEY,
     build_qualification_rows,
+    disable_token,
     find_person,
     get_logged_in_person,
     get_open_machines,
@@ -234,7 +235,22 @@ class MyQualificationsView(SelfServiceMixin, TemplateView):
         context["person"] = self.person
         context["rows"] = build_qualification_rows(self.person)
         context["open_machines"] = get_open_machines()
+        context["tokens"] = self.person.token_set.filter(
+            archived=None
+        ).select_related("type")
         return context
+
+
+class SelfServiceDisableTokenView(SelfServiceMixin, View):
+    def post(self, request, *args, **kwargs):
+        if self.person is None:
+            return redirect("people:me-login")
+        token = get_object_or_404(
+            self.person.token_set.filter(archived=None), pk=self.kwargs["pk"]
+        )
+        if token.is_active:
+            disable_token(request, self.person, token)
+        return redirect("people:me")
 
 
 class PersonCreateView(TitleMixin, PermissionRequiredMixin, CreateView):

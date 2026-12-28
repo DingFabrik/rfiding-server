@@ -1341,7 +1341,7 @@ msgstr ""
 #: people/templates/qualify_bulk.html:62
 #: people/templates/qualify_person.html:21
 msgid "Cancel"
-msgstr ""
+msgstr "Abbrechen"
 
 #: machines/templates/machine_form.html:148
 #: people/templates/qualify_bulk.html:61
@@ -2791,6 +2791,49 @@ msgstr "Meine Qualifikationen ansehen"
 #: templates/registration/login.html
 msgid "Members can see their own qualifications without an account. We'll e-mail you a sign-in code."
 msgstr "Mitglieder können ihre eigenen Qualifikationen ohne Konto ansehen. Wir schicken dir einen Anmeldecode per E-Mail."
+
+#: people/templates/self_service_tokens.html
+msgid "My tokens"
+msgstr "Meine Tokens"
+
+#: people/templates/self_service_tokens.html
+msgid "Lost a token? Disable it so that nobody else can use it."
+msgstr "Token verloren? Deaktiviere ihn, damit ihn niemand anderes nutzen kann."
+
+#: people/templates/self_service_tokens.html
+#, python-format
+msgid "Added %(date)s"
+msgstr "Hinzugefügt am %(date)s"
+
+#: people/templates/self_service_tokens.html
+msgid "Contact the staff to enable it again."
+msgstr "Wende dich an das Team, um ihn wieder zu aktivieren."
+
+#: people/templates/self_service_tokens.html
+msgid "Disable this token?"
+msgstr "Diesen Token deaktivieren?"
+
+#: people/templates/self_service_tokens.html
+msgid "You can't use a disabled token on any machine or door until it is enabled again. You can't enable it yourself: only the staff can do that."
+msgstr "Einen deaktivierten Token kannst du an keiner Maschine oder Tür nutzen, bis er wieder aktiviert wird. Du kannst ihn nicht selbst aktivieren, das kann nur das Team."
+
+#: people/templates/self_service_tokens.html
+msgid "Disable token"
+msgstr "Token deaktivieren"
+
+#: people/templates/emails/token_disabled_subject.txt
+#, python-format
+msgid "%(name)s disabled a token"
+msgstr "%(name)s hat einen Token deaktiviert"
+
+#: people/templates/emails/token_disabled_body.txt
+#, python-format
+msgid "%(name)s disabled this token on the self-service page:"
+msgstr "%(name)s hat diesen Token auf der Self-Service-Seite deaktiviert:"
+
+#: people/templates/emails/token_disabled_body.txt
+msgid "It can't be used until someone enables it again."
+msgstr "Er kann erst wieder genutzt werden, wenn ihn jemand aktiviert."
 
 #~ msgid "Go to person"
 #~ msgstr "Zu Person gehen"
