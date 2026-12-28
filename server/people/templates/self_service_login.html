@@ -8,15 +8,25 @@
     <div class="card card-border border-neutral/10 bg-base-100">
       <div class="card-body">
         <h1 class="card-title text-xl">{% trans 'Sign in' %}</h1>
-        <p class="text-sm text-base-content/60">{% trans "Enter the e-mail address you're registered with. We'll send you a code and a link to see your qualifications." %}</p>
+        <p class="text-sm text-base-content/60">{% if form.member_id %}{% trans "Enter the details you're registered with. We'll e-mail you a code and a link to see your qualifications." %}{% else %}{% trans "Enter the e-mail address you're registered with. We'll send you a code and a link to see your qualifications." %}{% endif %}</p>
         <form method="post" class="fieldset" novalidate>
           {% csrf_token %}
-          <label class="label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
-          <label class="input w-full {% if form.email.errors %}input-error{% endif %}">
-            <i data-lucide="mail" class="w-4 h-4 opacity-50" aria-hidden="true"></i>
-            <input type="email" id="{{ form.email.id_for_label }}" name="{{ form.email.html_name }}" value="{{ form.email.value|default:'' }}" autocomplete="email" required autofocus>
-          </label>
-          {% for error in form.email.errors %}<p class="label text-error">{{ error }}</p>{% endfor %}
+          {% if form.email %}
+            <label class="label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+            <label class="input w-full {% if form.email.errors %}input-error{% endif %}">
+              <i data-lucide="mail" class="w-4 h-4 opacity-50" aria-hidden="true"></i>
+              <input type="email" id="{{ form.email.id_for_label }}" name="{{ form.email.html_name }}" value="{{ form.email.value|default:'' }}" autocomplete="email" required autofocus>
+            </label>
+            {% for error in form.email.errors %}<p class="label text-error">{{ error }}</p>{% endfor %}
+          {% endif %}
+          {% if form.member_id %}
+            <label class="label" for="{{ form.member_id.id_for_label }}">{{ form.member_id.label }}</label>
+            <label class="input w-full {% if form.member_id.errors %}input-error{% endif %}">
+              <i data-lucide="id-card" class="w-4 h-4 opacity-50" aria-hidden="true"></i>
+              <input type="text" inputmode="numeric" id="{{ form.member_id.id_for_label }}" name="{{ form.member_id.html_name }}" value="{{ form.member_id.value|default_if_none:'' }}" autocomplete="off" required {% if not form.email %}autofocus{% endif %}>
+            </label>
+            {% for error in form.member_id.errors %}<p class="label text-error">{{ error }}</p>{% endfor %}
+          {% endif %}
           <button class="btn btn-primary btn-block mt-4" type="submit">{% trans 'Send code' %}</button>
         </form>
       </div>

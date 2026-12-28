@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.utils import formats, timezone, translation
 from django.utils.translation import gettext as _, ngettext
 
+from machines.models import Machine
+
 from .conf import (
     PERSON_LOGIN_CODE_VALID_MINUTES,
     PERSON_PAGE_EXPIRY_WARNING_DAYS,
@@ -25,18 +27,28 @@ from .models import Person
 logger = logging.getLogger(__name__)
 
 SESSION_KEY = "self_service_person"
-PENDING_EMAIL_SESSION_KEY = "self_service_pending_email"
+PENDING_LOGIN_SESSION_KEY = "self_service_pending_login"
 
 
 def self_service_enabled():
     return getattr(settings, "ENABLE_SELF_SERVICE", True)
 
 
+def find_person(login):
+    """The active person matching all of the submitted sign-in details."""
+    people = Person.objects.filter(is_active=True)
+    if "email" in login:
+        people = people.filter(email__iexact=login["email"])
+    if "member_id" in login:
+        people = people.filter(member_id=login["member_id"])
+    return people.first()
+
+
 def login_person(request, person):
     request.session.cycle_key()
     expires = timezone.now() + timedelta(hours=PERSON_SESSION_VALID_HOURS)
     request.session[SESSION_KEY] = {"id": person.pk, "expires": expires.timestamp()}
-    request.session.pop(PENDING_EMAIL_SESSION_KEY, None)
+    request.session.pop(PENDING_LOGIN_SESSION_KEY, None)
 
 
 def logout_person(request):
@@ -143,7 +155,11 @@ def build_qualification_rows(person, now=None):
     now = now or timezone.now()
     warn_after = now + timedelta(days=PERSON_PAGE_EXPIRY_WARNING_DAYS)
     rows = []
-    qualifications = person.qualifications.select_related(
+    # Without `needs_qualification` the machine's own permission level applies,
+    # see get_open_machines().
+    qualifications = person.qualifications.filter(
+        machine__needs_qualification=True
+    ).select_related(
         "machine", "machine__location", "machine__parent__location", "instructed_by"
     )
     for qualification in qualifications:
@@ -175,3 +191,18 @@ def build_qualification_rows(person, now=None):
 
     rows.sort(key=sort_key)
     return rows
+
+
+def get_open_machines():
+    """The machines that everyone can use without a qualification."""
+    return (
+        Machine.objects.filter(
+            needs_qualification=False, state=Machine.MachineStatus.ACTIVE
+        )
+        .exclude(permission_level="never")
+        # Access checks always refuse these types.
+        .exclude(
+            type__in=[Machine.MachineType.LOCK_GROUP, Machine.MachineType.SECONDARY]
+        )
+        .select_related("location", "parent__location")
+    )

@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from machines.models import Machine
+from people.checks import check_login_fields
 from people.models import Person, Qualification
 from people.self_service import SESSION_KEY
 
@@ -171,6 +172,107 @@ class MyQualificationsPageTests(TestCase):
         self.assertNotContains(
             response, reverse("machines:detail", args=[qualification.machine.pk])
         )
+
+
+    def test_shows_when_a_qualification_gives_access(self):
+        self.qualify(self.person, "Table saw", permission_level="always")
+        response = self.client.get(reverse("people:me"))
+        self.assertContains(response, "Always")
+        self.assertNotContains(response, "If Open")
+        Qualification.objects.update(permission_level="if_space_open")
+        response = self.client.get(reverse("people:me"))
+        self.assertContains(response, "If Open")
+        self.assertNotContains(response, "Always")
+
+    def test_lists_only_machines_everyone_can_use(self):
+        def create(name, **kwargs):
+            return Machine.objects.create(
+                name=name, **{"needs_qualification": False, **kwargs}
+            )
+
+        create("Always usable")
+        create("Drill", permission_level="if_space_open")
+        create("Restricted", needs_qualification=True)
+        create("Blocked", permission_level="never")
+        create("Broken", state="maintenance")
+        create("Disabled", state="inactive")
+        create("Locker", type="lock_group")
+        create("Dust collector", type="secondary")
+        response = self.client.get(reverse("people:me"))
+        self.assertEqual(
+            [machine.name for machine in response.context["open_machines"]],
+            ["Always usable", "Drill"],
+        )
+        self.assertContains(response, "If Open")
+
+    def test_unneeded_qualification_is_only_listed_as_open_machine(self):
+        qualification = self.qualify(self.person, "Drill")
+        Machine.objects.update(needs_qualification=False)
+        response = self.client.get(reverse("people:me"))
+        self.assertEqual(response.context["rows"], [])
+        self.assertEqual(list(response.context["open_machines"]), [qualification.machine])
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class LoginFieldsTests(TestCase):
+    def setUp(self):
+        self.person = Person.objects.create(
+            name="Lena Vogt", email="lena@example.com", member_id=42
+        )
+
+    def request_code(self, **data):
+        return self.client.post(reverse("people:me-login"), data)
+
+    def assert_can_sign_in(self):
+        code = re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+        response = self.client.post(reverse("people:me-verify"), {"code": code})
+        self.assertRedirects(response, reverse("people:me"))
+
+    def test_email_is_the_default(self):
+        form = self.client.get(reverse("people:me-login")).context["form"]
+        self.assertEqual(list(form.fields), ["email"])
+
+    @override_settings(PERSON_LOGIN_FIELDS="member_id")
+    def test_member_id(self):
+        page = self.client.get(reverse("people:me-login"))
+        self.assertContains(page, 'name="member_id"')
+        self.assertNotContains(page, 'name="email"')
+        self.assertRedirects(self.request_code(member_id=42), reverse("people:me-verify"))
+        self.assertEqual(mail.outbox[0].to, ["lena@example.com"])
+        # The address must not be shown to whoever knows a member ID.
+        self.assertNotContains(
+            self.client.get(reverse("people:me-verify")), "lena@example.com"
+        )
+        self.assert_can_sign_in()
+
+    @override_settings(PERSON_LOGIN_FIELDS="member_id")
+    def test_member_id_without_a_match_or_address_sends_nothing(self):
+        Person.objects.create(name="No address", email=None, member_id=43)
+        for member_id in (43, 44, 10**30):
+            with self.subTest(member_id=member_id):
+                response = self.request_code(member_id=member_id)
+                self.assertRedirects(response, reverse("people:me-verify"))
+        self.assertEqual(self.request_code(member_id="abc").status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(PERSON_LOGIN_FIELDS="both")
+    def test_both_are_required_and_must_belong_together(self):
+        Person.objects.create(name="Other", email="other@example.com", member_id=43)
+        page = self.client.get(reverse("people:me-login"))
+        self.assertContains(page, 'name="member_id"')
+        self.assertContains(page, 'name="email"')
+        self.assertEqual(self.request_code(email="lena@example.com").status_code, 200)
+        self.assertEqual(self.request_code(member_id=42).status_code, 200)
+        self.request_code(email="lena@example.com", member_id=43)
+        self.assertEqual(len(mail.outbox), 0)
+        self.request_code(email="LENA@example.com", member_id=42)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assert_can_sign_in()
+
+    def test_invalid_setting_is_reported(self):
+        self.assertEqual(check_login_fields(None), [])
+        with override_settings(PERSON_LOGIN_FIELDS="phone"):
+            self.assertEqual([e.id for e in check_login_fields(None)], ["people.E001"])
 
 
 class StaffLoginPageTests(TestCase):

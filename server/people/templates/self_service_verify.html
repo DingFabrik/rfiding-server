@@ -10,7 +10,7 @@
         <h1 class="card-title text-xl">{% trans 'Check your e-mail' %}</h1>
         <div role="alert" class="alert alert-info alert-soft text-sm">
           <i data-lucide="mail-check" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
-          <span>{% blocktrans count minutes=valid_minutes %}If {{ email }} is registered, we've sent it a 6-digit code and a link. Both expire after {{ minutes }} minute.{% plural %}If {{ email }} is registered, we've sent it a 6-digit code and a link. Both expire after {{ minutes }} minutes.{% endblocktrans %}</span>
+          <span>{% if login.member_id is not None %}{% blocktrans count minutes=valid_minutes %}If these details are registered, we've sent a 6-digit code and a link to the e-mail address on file. Both expire after {{ minutes }} minute.{% plural %}If these details are registered, we've sent a 6-digit code and a link to the e-mail address on file. Both expire after {{ minutes }} minutes.{% endblocktrans %}{% else %}{% blocktrans count minutes=valid_minutes with email=login.email %}If {{ email }} is registered, we've sent it a 6-digit code and a link. Both expire after {{ minutes }} minute.{% plural %}If {{ email }} is registered, we've sent it a 6-digit code and a link. Both expire after {{ minutes }} minutes.{% endblocktrans %}{% endif %}</span>
         </div>
         <form method="post" class="fieldset flex flex-col items-center" novalidate>
           {% csrf_token %}
@@ -25,7 +25,7 @@
           </label>
           {% for error in form.code.errors %}<p class="label text-error whitespace-normal">{{ error }}</p>{% endfor %}
           <button class="btn btn-primary btn-block mt-4" type="submit">{% trans 'Sign in' %}</button>
-          <a class="link text-sm mt-4" href="{% url 'people:me-login' %}">{% trans 'Use a different address or request a new code' %}</a>
+          <a class="link text-sm mt-4" href="{% url 'people:me-login' %}">{% trans 'Use different details or request a new code' %}</a>
         </form>
       </div>
     </div>

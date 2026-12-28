@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "rfiding-server"
-version = "2026.12.0"
+version = "2026.12.1"
 description = "Rfiding is a project to restrict access to machines and doors in our makerspace."
 authors = ["Phillip Thelen <phillip@thelen.space>"]
 readme = "README.rst"

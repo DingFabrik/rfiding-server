@@ -38,9 +38,11 @@ from .forms import (
     SelfServiceLoginForm,
 )
 from .self_service import (
-    PENDING_EMAIL_SESSION_KEY,
+    PENDING_LOGIN_SESSION_KEY,
     build_qualification_rows,
+    find_person,
     get_logged_in_person,
+    get_open_machines,
     login_person,
     logout_person,
     self_service_enabled,
@@ -155,16 +157,15 @@ class SelfServiceLoginView(SelfServiceMixin, FormView):
         return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
-        email = form.cleaned_data["email"]
-        person = Person.objects.filter(email__iexact=email, is_active=True).first()
-        # Same response whether or not the address is known, so this can't be
+        person = find_person(form.cleaned_data)
+        # Same response whether or not the details are known, so this can't be
         # used to find out who is a member.
-        if person is not None and person.can_send_login_code:
+        if person is not None and person.email and person.can_send_login_code:
             try:
                 send_login_code(self.request, person)
             except Exception:
                 logger.exception("Failed to send login code to %s", person)
-        self.request.session[PENDING_EMAIL_SESSION_KEY] = email
+        self.request.session[PENDING_LOGIN_SESSION_KEY] = form.cleaned_data
         return redirect("people:me-verify")
 
 
@@ -174,27 +175,27 @@ class SelfServiceVerifyView(SelfServiceMixin, FormView):
     form_class = SelfServiceCodeForm
 
     def dispatch(self, request, *args, **kwargs):
-        self.email = request.session.get(PENDING_EMAIL_SESSION_KEY)
+        self.login = request.session.get(PENDING_LOGIN_SESSION_KEY)
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):
-        if not self.email:
+        if not self.login:
             return redirect("people:me-login")
         return super().get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        if not self.email:
+        if not self.login:
             return redirect("people:me-login")
         return super().post(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["email"] = self.email
+        context["login"] = self.login
         context["valid_minutes"] = PERSON_LOGIN_CODE_VALID_MINUTES
         return context
 
     def form_valid(self, form):
-        person = Person.objects.filter(email__iexact=self.email, is_active=True).first()
+        person = find_person(self.login)
         if person is None or not person.check_login_code(form.cleaned_data["code"]):
             form.add_error(
                 "code",
@@ -232,6 +233,7 @@ class MyQualificationsView(SelfServiceMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context["person"] = self.person
         context["rows"] = build_qualification_rows(self.person)
+        context["open_machines"] = get_open_machines()
         return context
 
 

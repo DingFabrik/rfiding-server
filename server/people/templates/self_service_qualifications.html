@@ -26,6 +26,7 @@
             <tr>
               <th>{% trans 'Machine' %}</th>
               <th>{% trans 'Status' %}</th>
+              <th>{% trans 'Permission level' %}</th>
               <th>{% trans 'Expires' %}</th>
               <th>{% trans 'Granted' %}</th>
               <th>{% trans 'Instructor' %}</th>
@@ -39,6 +40,7 @@
                   {% if row.location %}<div class="text-xs text-base-content/60">{{ row.location }}</div>{% endif %}
                 </td>
                 <td>{% include "snippets/qualification_status_badge.html" %}</td>
+                <td class="whitespace-nowrap">{% include "cells/permission_level.html" with permission_level=row.qualification.permission_level %}</td>
                 <td>
                   {% if row.expires %}{{ row.expires|date:"d M Y" }}{% else %}<span class="text-base-content/60">{% trans 'Does not expire' %}</span>{% endif %}
                   {% if row.rule %}<div class="text-xs text-base-content/60">{{ row.rule }}</div>{% endif %}
@@ -68,6 +70,7 @@
                   <li class="list-row px-0 py-2 {% if not forloop.last %}border-b border-base-200{% endif %}">
                     <div class="list-col-grow">
                       {% if public_machine_pages_enabled %}<a class="link link-hover" href="{% url 'machines:detail' row.machine.pk %}?public=true">{{ row.machine.name }}</a>{% else %}<span>{{ row.machine.name }}</span>{% endif %}
+                      <div class="text-xs">{% include "cells/permission_level.html" with permission_level=row.qualification.permission_level %}</div>
                       {% include "snippets/qualification_granted.html" %}
                     </div>
                     <span class="text-sm text-base-content/70 whitespace-nowrap">{% if row.expires %}{% blocktrans with date=row.expires|date:"d M Y" %}until {{ date }}{% endblocktrans %}{% else %}{% trans 'no expiry' %}{% endif %}</span>
@@ -95,6 +98,7 @@
                     {% if row.machine.qualification_expiry_used_days %}{% trans 'Use it once to reset.' %}{% endif %}
                   {% endif %}
                 </p>
+                <div class="text-xs">{% include "cells/permission_level.html" with permission_level=row.qualification.permission_level %}</div>
                 {% include "snippets/qualification_granted.html" %}
               </div>
             </div>
@@ -109,6 +113,35 @@
       <div class="card-body items-center text-center">
         <i data-lucide="award" class="w-8 h-8 text-base-content/40" aria-hidden="true"></i>
         <p class="text-base-content/60">{% trans "You don't have any qualifications yet. Ask an instructor of a machine to train you." %}</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if open_machines %}
+    <div class="card card-border border-neutral/10 bg-base-100 mt-6">
+      <div class="card-body">
+        <h2 class="card-title">{% trans 'No qualification needed' %}</h2>
+        <p class="text-sm text-base-content/60">{% trans 'Everyone can use these machines.' %}</p>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{% trans 'Machine' %}</th>
+              <th>{% trans 'Permission level' %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for machine in open_machines %}
+              <tr>
+                <td>
+                  {% if public_machine_pages_enabled %}<a class="font-medium link link-hover" href="{% url 'machines:detail' machine.pk %}?public=true">{{ machine.name }}</a>{% else %}<span class="font-medium">{{ machine.name }}</span>{% endif %}
+                  {% firstof machine.location machine.parent.location as location %}
+                  {% if location %}<div class="text-xs text-base-content/60">{{ location }}</div>{% endif %}
+                </td>
+                <td class="whitespace-nowrap">{% include "cells/permission_level.html" with permission_level=machine.permission_level %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   {% endif %}

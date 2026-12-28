@@ -270,6 +270,8 @@ SPACE_CONTACT = "01234 / 123456"
 
 # Let members sign in with an e-mailed code to see their own qualifications.
 ENABLE_SELF_SERVICE = True
+# What members enter to request that e-mail: "email", "member_id" or "both".
+PERSON_LOGIN_FIELDS = "email"
 
 # Show a public page for each machine to visitors who aren't signed in, with its
 # location, opening times and instructors.

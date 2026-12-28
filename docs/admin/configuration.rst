@@ -339,6 +339,18 @@ Default: ``True``
 Lets people sign in with an emailed code to see their qualifications.
 :doc:`/user/self-service` describes the page and its settings.
 
+``PERSON_LOGIN_FIELDS``
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Default: ``"email"``
+
+What people enter to request the sign-in email: ``"email"``, ``"member_id"``,
+or ``"both"``. With ``"both"``, the two must belong to the same person. The
+email always goes to the address on file.
+
+Member IDs are easy to guess. With ``"member_id"``, anyone can make the server
+send sign-in emails to members.
+
 ``PERSON_DEFAULT_LANGUAGE``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

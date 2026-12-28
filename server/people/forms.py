@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.db.models import Prefetch
 from django.utils.translation import gettext_lazy as _
 
@@ -155,6 +156,13 @@ class BulkQualifyForm(InstructorFieldsMixin, forms.Form):
 
 class SelfServiceLoginForm(forms.Form):
     email = forms.EmailField(label=_("E-Mail address"))
+    member_id = forms.IntegerField(label=_("Member ID"))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        required = getattr(settings, "PERSON_LOGIN_FIELDS", "email")
+        if required != "both":
+            self.fields = {required: self.fields[required]}
 
 
 class SelfServiceCodeForm(forms.Form):

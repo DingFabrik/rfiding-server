@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.checks import Tags, Warning, register
+from django.core.checks import Error, Tags, Warning, register
 from django.db import DatabaseError
 from django.db.models import Q
 
@@ -71,6 +71,19 @@ def check_email_notifications(app_configs, **kwargs):
             )
         )
     return errors
+
+
+@register()
+def check_login_fields(app_configs, **kwargs):
+    value = getattr(settings, "PERSON_LOGIN_FIELDS", "email")
+    if value in ("email", "member_id", "both"):
+        return []
+    return [
+        Error(
+            f"PERSON_LOGIN_FIELDS must be 'email', 'member_id' or 'both', not {value!r}.",
+            id="people.E001",
+        )
+    ]
 
 
 @register(deploy=True)

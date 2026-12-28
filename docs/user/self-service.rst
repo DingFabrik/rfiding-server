@@ -9,8 +9,9 @@ Sign in
 -------
 
 #. Open ``/people/me/login``.
-#. Enter the email address that the space has on file. Inactive people can't
-   sign in.
+#. Enter the email address that the space has on file. Depending on
+   ``PERSON_LOGIN_FIELDS``, the page asks for the member ID instead, or for
+   both. Inactive people can't sign in.
 #. Click **Send code**.
 
    The server sends an email with a 6-digit code and a link.
@@ -21,20 +22,25 @@ The code is valid for 15 minutes and works once. After 5 wrong codes, the
 person must request a new one. The page allows a new code after 60 seconds.
 A sign-in lasts 24 hours.
 
-The page says that it sent a code even when no person has that address. So
+The page says that it sent a code even when no person matches. So
 nobody can use the form to find out who is a member.
 
 What the page shows
 -------------------
 
-**My qualifications** lists each machine that the person may use, with:
+**My qualifications** lists each machine that the person is qualified for, with:
 
+- the permission level: **Always**, **If Open** (only while the space is open),
+  or **Never**,
 - the date of the last use,
 - the date on which the qualification expires, or "Does not expire",
 - a **Needs attention** mark for qualifications that expire within 30 days,
   or that have expired.
 
 An expired qualification shows "Ask an instructor to renew."
+
+**No qualification needed** lists the active machines that everyone can use,
+with their permission level.
 
 Settings
 --------
@@ -46,6 +52,10 @@ Settings
    * - Setting
      - Default
      - Meaning
+   * - ``PERSON_LOGIN_FIELDS``
+     - ``"email"``
+     - What a person enters to get a code: ``"email"``, ``"member_id"`` or
+       ``"both"``.
    * - ``PERSON_LOGIN_CODE_VALID_MINUTES``
      - ``15``
      - How long a code and its link are valid.

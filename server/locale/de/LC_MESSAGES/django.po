@@ -429,7 +429,7 @@ msgstr[1] ""
 
 #: access_log/templates/statistics.html:250
 msgid "Expires"
-msgstr ""
+msgstr "Läuft ab"
 
 #: access_log/templates/statistics.html:258
 #, python-format
@@ -761,8 +761,6 @@ msgid "Lock"
 msgstr "Schloss"
 
 #: machines/filters.py:14 people/filters.py:8 tokens/filters.py:13
-#, fuzzy
-#| msgid "State"
 msgid "Status"
 msgstr "Status"
 
@@ -838,10 +836,8 @@ msgid "Logging"
 msgstr "Logging"
 
 #: machines/models.py:16 templates/cells/permission_level.html:5
-#, fuzzy
-#| msgid "Open"
 msgid "If Open"
-msgstr "Offen"
+msgstr "Wenn geöffnet"
 
 #: machines/models.py:17 templates/cells/permission_level.html:3
 msgid "Always"
@@ -1210,8 +1206,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: machines/templates/machine_detail.html:63
-#, fuzzy
-#| msgid "Permission Level"
 msgid "Permission level"
 msgstr "Zugriffsstufe"
 
@@ -1563,10 +1557,8 @@ msgid "Is Maintainer"
 msgstr "Wartet Maschine"
 
 #: people/models.py:24
-#, fuzzy
-#| msgid "E-Mail Address"
 msgid "E-Mail address"
-msgstr "E-Mail Adresse"
+msgstr "E-Mail-Adresse"
 
 #: people/models.py:25
 msgid "Slack e-mail"
@@ -1665,7 +1657,7 @@ msgstr ""
 
 #: people/models.py:170
 msgid "Expired"
-msgstr ""
+msgstr "Abgelaufen"
 
 #: people/models.py:171
 msgid "When this qualification expired."
@@ -1781,7 +1773,7 @@ msgstr "E-Mail"
 
 #: people/views.py:94
 msgid "This link has expired."
-msgstr ""
+msgstr "Dieser Link ist abgelaufen."
 
 #: people/views.py:115
 msgid "Create Person"
@@ -2590,6 +2582,215 @@ msgstr "Es gibt bereits eine Person mit dieser E-Mail-Adresse."
 
 msgid "A machine can't be its own parent."
 msgstr "Eine Maschine kann nicht ihre eigene übergeordnete Maschine sein."
+
+#: people/forms.py
+msgid "Code"
+msgstr "Code"
+
+#: people/forms.py
+msgid "Enter the 6-digit code from the e-mail."
+msgstr "Gib den 6-stelligen Code aus der E-Mail ein."
+
+#: people/templates/emails/login_code_body.txt
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Hallo %(name)s,"
+
+#: people/templates/emails/login_code_body.txt
+#, python-format
+msgid "Use this code to see your qualifications at %(space_name)s:"
+msgstr "Mit diesem Code kannst du deine Qualifikationen bei %(space_name)s ansehen:"
+
+#: people/templates/emails/login_code_body.txt
+msgid "Or open this link:"
+msgstr "Oder öffne diesen Link:"
+
+#: people/templates/emails/login_code_body.txt
+#, python-format
+msgid "The code and link expire in %(minutes)s minute."
+msgid_plural "The code and link expire in %(minutes)s minutes."
+msgstr[0] "Code und Link laufen in %(minutes)s Minute ab."
+msgstr[1] "Code und Link laufen in %(minutes)s Minuten ab."
+
+#: people/templates/emails/login_code_body.txt
+msgid "If you did not ask to sign in, you can ignore this e-mail."
+msgstr "Wenn du dich nicht anmelden wolltest, kannst du diese E-Mail ignorieren."
+
+#: people/templates/emails/login_code_subject.txt
+#, python-format
+msgid "%(code)s is your %(space_name)s sign-in code"
+msgstr "%(code)s ist dein Anmeldecode für %(space_name)s"
+
+#: templates/snippets/qualification_granted.html
+#, python-format
+msgid "Granted %(date)s by %(name)s"
+msgstr "Erteilt am %(date)s von %(name)s"
+
+#: templates/snippets/qualification_granted.html
+#, python-format
+msgid "Granted %(date)s"
+msgstr "Erteilt am %(date)s"
+
+#: people/templates/self_service_login.html
+msgid "My qualifications"
+msgstr "Meine Qualifikationen"
+
+#: people/templates/self_service_login.html
+msgid "Enter the details you're registered with. We'll e-mail you a code and a link to see your qualifications."
+msgstr "Gib die Daten ein, mit denen du registriert bist. Wir schicken dir per E-Mail einen Code und einen Link, mit denen du deine Qualifikationen ansehen kannst."
+
+#: people/templates/self_service_login.html
+msgid "Enter the e-mail address you're registered with. We'll send you a code and a link to see your qualifications."
+msgstr "Gib die E-Mail-Adresse ein, mit der du registriert bist. Wir schicken dir einen Code und einen Link, mit denen du deine Qualifikationen ansehen kannst."
+
+#: people/templates/self_service_login.html
+msgid "Send code"
+msgstr "Code senden"
+
+#: people/templates/self_service_qualifications.html
+#, python-format
+msgid "Member since %(date)s"
+msgstr "Mitglied seit %(date)s"
+
+#: people/templates/self_service_qualifications.html
+msgid "Granted"
+msgstr "Erteilt"
+
+#: people/templates/self_service_qualifications.html
+msgid "Does not expire"
+msgstr "Läuft nicht ab"
+
+#: people/templates/self_service_qualifications.html
+msgid "Needs attention"
+msgstr "Handlungsbedarf"
+
+#: people/templates/self_service_qualifications.html
+msgid "Valid"
+msgstr "Gültig"
+
+#: people/templates/self_service_qualifications.html
+#, python-format
+msgid "until %(date)s"
+msgstr "bis %(date)s"
+
+#: people/templates/self_service_qualifications.html
+msgid "no expiry"
+msgstr "unbefristet"
+
+#: people/templates/self_service_qualifications.html
+#, python-format
+msgid "Expired %(date)s."
+msgstr "Abgelaufen am %(date)s."
+
+#: people/templates/self_service_qualifications.html
+msgid "Ask an instructor to renew."
+msgstr "Bitte eine einweisende Person, sie zu erneuern."
+
+#: people/templates/self_service_qualifications.html
+#, python-format
+msgid "Expires %(date)s."
+msgstr "Läuft am %(date)s ab."
+
+#: people/templates/self_service_qualifications.html
+msgid "Use it once to reset."
+msgstr "Nutze die Maschine einmal, um die Frist zurückzusetzen."
+
+#: people/templates/self_service_qualifications.html
+msgid "Using a machine resets its “after last use” date. To renew an expired qualification, ask an instructor of that machine."
+msgstr "Wenn du eine Maschine nutzt, beginnt die Frist „nach der letzten Nutzung“ neu. Um eine abgelaufene Qualifikation zu erneuern, wende dich an eine einweisende Person der Maschine."
+
+#: people/templates/self_service_qualifications.html
+msgid "You don't have any qualifications yet. Ask an instructor of a machine to train you."
+msgstr "Du hast noch keine Qualifikationen. Bitte eine einweisende Person einer Maschine um eine Einweisung."
+
+#: people/templates/self_service_qualifications.html
+msgid "No qualification needed"
+msgstr "Keine Qualifikation nötig"
+
+#: people/templates/self_service_qualifications.html
+msgid "Everyone can use these machines."
+msgstr "Diese Maschinen können alle nutzen."
+
+#: people/templates/self_service_verify.html
+msgid "Check your e-mail"
+msgstr "Prüfe deine E-Mails"
+
+#: people/templates/self_service_verify.html
+#, python-format
+msgid "If these details are registered, we've sent a 6-digit code and a link to the e-mail address on file. Both expire after %(minutes)s minute."
+msgid_plural "If these details are registered, we've sent a 6-digit code and a link to the e-mail address on file. Both expire after %(minutes)s minutes."
+msgstr[0] "Wenn diese Daten registriert sind, haben wir einen 6-stelligen Code und einen Link an die hinterlegte E-Mail-Adresse geschickt. Beide laufen nach %(minutes)s Minute ab."
+msgstr[1] "Wenn diese Daten registriert sind, haben wir einen 6-stelligen Code und einen Link an die hinterlegte E-Mail-Adresse geschickt. Beide laufen nach %(minutes)s Minuten ab."
+
+#: people/templates/self_service_verify.html
+#, python-format
+msgid "If %(email)s is registered, we've sent it a 6-digit code and a link. Both expire after %(minutes)s minute."
+msgid_plural "If %(email)s is registered, we've sent it a 6-digit code and a link. Both expire after %(minutes)s minutes."
+msgstr[0] "Wenn %(email)s registriert ist, haben wir einen 6-stelligen Code und einen Link dorthin geschickt. Beide laufen nach %(minutes)s Minute ab."
+msgstr[1] "Wenn %(email)s registriert ist, haben wir einen 6-stelligen Code und einen Link dorthin geschickt. Beide laufen nach %(minutes)s Minuten ab."
+
+#: people/templates/self_service_verify.html
+msgid "Use different details or request a new code"
+msgstr "Andere Daten verwenden oder neuen Code anfordern"
+
+#: people/self_service.py
+#, python-format
+msgid "Not used within %(days)d day of training"
+msgid_plural "Not used within %(days)d days of training"
+msgstr[0] "Nicht innerhalb von %(days)d Tag nach der Einweisung genutzt"
+msgstr[1] "Nicht innerhalb von %(days)d Tagen nach der Einweisung genutzt"
+
+#: people/self_service.py
+msgid "Not used after training"
+msgstr "Nach der Einweisung nicht genutzt"
+
+#: people/self_service.py
+#, python-format
+msgid "Not used within %(days)d day"
+msgid_plural "Not used within %(days)d days"
+msgstr[0] "Nicht innerhalb von %(days)d Tag genutzt"
+msgstr[1] "Nicht innerhalb von %(days)d Tagen genutzt"
+
+#: people/self_service.py
+#, python-format
+msgid "%(days)d day after last use (%(date)s)"
+msgid_plural "%(days)d days after last use (%(date)s)"
+msgstr[0] "%(days)d Tag nach der letzten Nutzung (%(date)s)"
+msgstr[1] "%(days)d Tage nach der letzten Nutzung (%(date)s)"
+
+#: people/self_service.py
+#, python-format
+msgid "If not used within %(days)d day of training"
+msgid_plural "If not used within %(days)d days of training"
+msgstr[0] "Wenn nicht innerhalb von %(days)d Tag nach der Einweisung genutzt"
+msgstr[1] "Wenn nicht innerhalb von %(days)d Tagen nach der Einweisung genutzt"
+
+#: people/self_service.py
+#, python-format
+msgid "Expires in %(days)d day"
+msgid_plural "Expires in %(days)d days"
+msgstr[0] "Läuft in %(days)d Tag ab"
+msgstr[1] "Läuft in %(days)d Tagen ab"
+
+#: people/views.py
+msgid "Enter code"
+msgstr "Code eingeben"
+
+#: people/views.py
+msgid "This code is wrong or has expired. Check the e-mail or request a new code."
+msgstr "Dieser Code ist falsch oder abgelaufen. Prüfe die E-Mail oder fordere einen neuen Code an."
+
+#: templates/registration/login.html
+msgid "Not staff?"
+msgstr "Nicht im Team?"
+
+#: templates/registration/login.html
+msgid "View my qualifications"
+msgstr "Meine Qualifikationen ansehen"
+
+#: templates/registration/login.html
+msgid "Members can see their own qualifications without an account. We'll e-mail you a sign-in code."
+msgstr "Mitglieder können ihre eigenen Qualifikationen ohne Konto ansehen. Wir schicken dir einen Anmeldecode per E-Mail."
 
 #~ msgid "Go to person"
 #~ msgstr "Zu Person gehen"
