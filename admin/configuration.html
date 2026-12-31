@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Upgrading" href="upgrading.html"><link rel="prev" title="Installation" href="installation.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Configuration - RFIDing 2026.12.0 documentation</title>
+        <title>Configuration - RFIDing 2026.12.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">RFIDing 2026.12.0 documentation</div></a>
+      <a href="../index.html"><div class="brand">RFIDing 2026.12.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">RFIDing 2026.12.0 documentation</span>
+  <span class="sidebar-brand-text">RFIDing 2026.12.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -234,6 +234,7 @@
 <p class="caption" role="heading"><span class="caption-text">Change history</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changes/index.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changes/2026.12.1.html">RFIDing 2026.12.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changes/2026.12.0.html">RFIDing 2026.12.0</a></li>
 </ul>
 </li>
@@ -534,7 +535,7 @@ A longer duration usually means that a lock event was lost.</p>
 <h3><code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_ANONYMIZE_DAYS</span></code>, <code class="docutils literal notranslate"><span class="pre">ACCESS_LOG_DELETE_DAYS</span></code><a class="headerlink" href="#access-log-anonymize-days-access-log-delete-days" title="Link to this heading">¶</a></h3>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">0</span></code> (off)</p>
 <p>The age in days after which <code class="docutils literal notranslate"><span class="pre">access_log.tasks.anonymize_old_access_log</span></code>
-removes the token from entries, and <code class="docutils literal notranslate"><span class="pre">access_log.tasks.delete_old_access_log</span></code>
+removes the token and the user from entries, and <code class="docutils literal notranslate"><span class="pre">access_log.tasks.delete_old_access_log</span></code>
 deletes entries. The tasks fail if their setting is <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
 </section>
 </section>
@@ -545,6 +546,20 @@ deletes entries. The tasks fail if their setting is <code class="docutils litera
 <p>Default: <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
 <p>Lets people sign in with an emailed code to see their qualifications.
 <a class="reference internal" href="../user/self-service.html"><span class="doc">Self-service</span></a> describes the page and its settings.</p>
+<p>People can also disable their own tokens there. Django then emails the
+addresses in <code class="docutils literal notranslate"><span class="pre">ADMINS</span></code>, for example <code class="docutils literal notranslate"><span class="pre">[&quot;admin&#64;example.com&quot;]</span></code>, from the address
+in <code class="docutils literal notranslate"><span class="pre">SERVER_EMAIL</span></code>. <code class="docutils literal notranslate"><span class="pre">ADMINS</span></code> is empty by default, so set it to get these
+emails. The same addresses get the error emails that <a class="reference internal" href="monitoring.html"><span class="doc">Monitoring</span></a>
+describes.</p>
+</section>
+<section id="person-login-fields">
+<h3><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_FIELDS</span></code><a class="headerlink" href="#person-login-fields" title="Link to this heading">¶</a></h3>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">&quot;email&quot;</span></code></p>
+<p>What people enter to request the sign-in email: <code class="docutils literal notranslate"><span class="pre">&quot;email&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;member_id&quot;</span></code>,
+or <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code>. With <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code>, the two must belong to the same person. The
+email always goes to the address on file.</p>
+<p>Member IDs are easy to guess. With <code class="docutils literal notranslate"><span class="pre">&quot;member_id&quot;</span></code>, anyone can make the server
+send sign-in emails to members.</p>
 </section>
 <section id="person-default-language">
 <h3><code class="docutils literal notranslate"><span class="pre">PERSON_DEFAULT_LANGUAGE</span></code><a class="headerlink" href="#person-default-language" title="Link to this heading">¶</a></h3>
@@ -719,6 +734,7 @@ takes at least this many milliseconds. <code class="docutils literal notranslate
 </li>
 <li><a class="reference internal" href="#people-and-notifications">People and notifications</a><ul>
 <li><a class="reference internal" href="#enable-self-service"><code class="docutils literal notranslate"><span class="pre">ENABLE_SELF_SERVICE</span></code></a></li>
+<li><a class="reference internal" href="#person-login-fields"><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_FIELDS</span></code></a></li>
 <li><a class="reference internal" href="#person-default-language"><code class="docutils literal notranslate"><span class="pre">PERSON_DEFAULT_LANGUAGE</span></code></a></li>
 <li><a class="reference internal" href="#person-enable-email-person-enable-slack-email"><code class="docutils literal notranslate"><span class="pre">PERSON_ENABLE_EMAIL</span></code>, <code class="docutils literal notranslate"><span class="pre">PERSON_ENABLE_SLACK_EMAIL</span></code></a></li>
 <li><a class="reference internal" href="#person-slack-token"><code class="docutils literal notranslate"><span class="pre">PERSON_SLACK_TOKEN</span></code></a></li>
@@ -743,7 +759,7 @@ takes at least this many milliseconds. <code class="docutils literal notranslate
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=221dbd49"></script>
+</div><script src="../_static/documentation_options.js?v=86653950"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -170,7 +170,8 @@ Errors
 
    Sends a command to a machine on the native API. Outside systems, such as
    chat bots, use it with a control key. :doc:`/user/machines` describes how
-   to create one.
+   to create one. The access log records ``enable`` and ``open_compartment`` as
+   **Remote** entries.
 
    **Example request**:
 

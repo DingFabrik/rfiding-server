@@ -41,8 +41,14 @@ with the permission **Send Machine Commands** can send these commands from
 - **Restart Machine**: restarts the board.
 - **Reload Config**: sends the current configuration to the board.
 
+The access log records **Enable**, **Unlock**, and **Open compartment** as
+**Remote** entries. See :doc:`access-log`.
+
 Most commands are available only while the machine is in standby, so nobody
 restarts a machine that someone is using.
+
+The **Diagnostics** card shows the readings that the board reports about itself,
+such as its Wi-Fi signal. It is hidden while there are none.
 
 Users with the permission **View Machine Logs** can open **Logs** to read the
 board's live log.

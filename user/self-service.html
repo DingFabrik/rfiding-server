@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Architecture" href="../admin/architecture.html"><link rel="prev" title="Permissions" href="permissions.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Self-service - RFIDing 2026.12.0 documentation</title>
+        <title>Self-service - RFIDing 2026.12.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">RFIDing 2026.12.0 documentation</div></a>
+      <a href="../index.html"><div class="brand">RFIDing 2026.12.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">RFIDing 2026.12.0 documentation</span>
+  <span class="sidebar-brand-text">RFIDing 2026.12.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -234,6 +234,7 @@
 <p class="caption" role="heading"><span class="caption-text">Change history</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changes/index.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changes/2026.12.1.html">RFIDing 2026.12.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changes/2026.12.0.html">RFIDing 2026.12.0</a></li>
 </ul>
 </li>
@@ -284,8 +285,9 @@ without a user account. Share the address
 <h2>Sign in<a class="headerlink" href="#sign-in" title="Link to this heading">¶</a></h2>
 <ol class="arabic">
 <li><p>Open <code class="docutils literal notranslate"><span class="pre">/people/me/login</span></code>.</p></li>
-<li><p>Enter the email address that the space has on file. Inactive people can’t
-sign in.</p></li>
+<li><p>Enter the email address that the space has on file. Depending on
+<code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_FIELDS</span></code>, the page asks for the member ID instead, or for
+both. Inactive people can’t sign in.</p></li>
 <li><p>Click <strong>Send code</strong>.</p>
 <p>The server sends an email with a 6-digit code and a link.</p>
 </li>
@@ -294,19 +296,38 @@ sign in.</p></li>
 <p>The code is valid for 15 minutes and works once. After 5 wrong codes, the
 person must request a new one. The page allows a new code after 60 seconds.
 A sign-in lasts 24 hours.</p>
-<p>The page says that it sent a code even when no person has that address. So
+<p>The page says that it sent a code even when no person matches. So
 nobody can use the form to find out who is a member.</p>
 </section>
 <section id="what-the-page-shows">
 <h2>What the page shows<a class="headerlink" href="#what-the-page-shows" title="Link to this heading">¶</a></h2>
-<p><strong>My qualifications</strong> lists each machine that the person may use, with:</p>
+<p><strong>My qualifications</strong> lists each machine that the person is qualified for, with:</p>
 <ul class="simple">
+<li><p>the permission level: <strong>Always</strong>, <strong>If Open</strong> (only while the space is open),
+or <strong>Never</strong>,</p></li>
 <li><p>the date of the last use,</p></li>
 <li><p>the date on which the qualification expires, or “Does not expire”,</p></li>
 <li><p>a <strong>Needs attention</strong> mark for qualifications that expire within 30 days,
 or that have expired.</p></li>
 </ul>
 <p>An expired qualification shows “Ask an instructor to renew.”</p>
+<p><strong>No qualification needed</strong> lists the active machines that everyone can use,
+with their permission level.</p>
+<p><strong>My tokens</strong> lists the person’s tokens with their label, or the last 4
+characters of the serial.</p>
+<p><strong>Last accesses</strong> lists when the person’s tokens enabled a machine or opened a
+lock, and when a machine refused them, with the reason and
+the token.</p>
+</section>
+<section id="disable-a-lost-token">
+<h2>Disable a lost token<a class="headerlink" href="#disable-a-lost-token" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>Click <strong>Disable</strong> next to the token.</p></li>
+<li><p>Read the warning, and click <strong>Disable token</strong>.</p></li>
+</ol>
+<p>Machines refuse the token at once. The person can’t enable it again: a user
+does that on the token’s page. The server sends an email with a link to that
+page to the addresses in <code class="docutils literal notranslate"><span class="pre">ADMINS</span></code>. Without <code class="docutils literal notranslate"><span class="pre">ADMINS</span></code>, it sends no email.</p>
 </section>
 <section id="settings">
 <h2>Settings<a class="headerlink" href="#settings" title="Link to this heading">¶</a></h2>
@@ -324,25 +345,34 @@ or that have expired.</p></li>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_CODE_VALID_MINUTES</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_FIELDS</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;email&quot;</span></code></p></td>
+<td><p>What a person enters to get a code: <code class="docutils literal notranslate"><span class="pre">&quot;email&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;member_id&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_CODE_VALID_MINUTES</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">15</span></code></p></td>
 <td><p>How long a code and its link are valid.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_CODE_MAX_ATTEMPTS</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_CODE_MAX_ATTEMPTS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
 <td><p>Wrong codes before the code stops working.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_CODE_RESEND_SECONDS</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_LOGIN_CODE_RESEND_SECONDS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">60</span></code></p></td>
 <td><p>Wait before the page sends another code.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_SESSION_VALID_HOURS</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_SESSION_VALID_HOURS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">24</span></code></p></td>
 <td><p>How long a person stays signed in.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_PAGE_EXPIRY_WARNING_DAYS</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PERSON_PAGE_EXPIRY_WARNING_DAYS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
 <td><p>Days before expiry at which the page marks a qualification.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SELF_SERVICE_ACCESS_LOG_COUNT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
+<td><p>How many of the last accesses the page lists. <code class="docutils literal notranslate"><span class="pre">0</span></code> hides the list.</p></td>
 </tr>
 </tbody>
 </table>
@@ -410,6 +440,7 @@ server, nobody can sign in.</p>
 <li><a class="reference internal" href="#">Self-service</a><ul>
 <li><a class="reference internal" href="#sign-in">Sign in</a></li>
 <li><a class="reference internal" href="#what-the-page-shows">What the page shows</a></li>
+<li><a class="reference internal" href="#disable-a-lost-token">Disable a lost token</a></li>
 <li><a class="reference internal" href="#settings">Settings</a></li>
 </ul>
 </li>
@@ -422,7 +453,7 @@ server, nobody can sign in.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=221dbd49"></script>
+</div><script src="../_static/documentation_options.js?v=86653950"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -4,4 +4,5 @@ Changelog
 .. toctree::
     :maxdepth: 1
 
+    2026.12.1
     2026.12.0

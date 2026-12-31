@@ -26,7 +26,7 @@ Access log
 ----------
 
 ``anonymize_old_access_log``
-   Removes the token from entries older than ``ACCESS_LOG_ANONYMIZE_DAYS``.
+   Removes the token and the user from entries older than ``ACCESS_LOG_ANONYMIZE_DAYS``.
 
 ``delete_old_access_log``
    Deletes entries older than ``ACCESS_LOG_DELETE_DAYS``.
