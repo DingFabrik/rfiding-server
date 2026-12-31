@@ -47,8 +47,10 @@ The access log records **Enable**, **Unlock**, and **Open compartment** as
 Most commands are available only while the machine is in standby, so nobody
 restarts a machine that someone is using.
 
-The **Diagnostics** card shows the readings that the board reports about itself,
-such as its Wi-Fi signal. It is hidden while there are none.
+The **Diagnostics** card shows the current power consumption and the readings
+that the board reports about itself, such as its Wi-Fi signal. **Live** means
+that the page receives new values as they change. The card is hidden while there
+are no values.
 
 Users with the permission **View Machine Logs** can open **Logs** to read the
 board's live log.

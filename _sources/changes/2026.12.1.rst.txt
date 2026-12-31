@@ -12,14 +12,14 @@ RFIDing 2026.12.1
 * Users can choose between relative ("3 hours ago") and absolute dates and times
 * The self-service pages and sign-in emails are available in German
 * Machines enabled or unlocked from the web interface or the control API appear in the access log, marked as **Remote** with the user who did it
-* The page of a machine on the ESPHome native API shows the board's diagnostic sensors in a **Diagnostics** card
+* The page of a machine on the ESPHome native API shows the power consumption and the board's diagnostic sensors live in a **Diagnostics** card
 
 **Fixes:**
 
 * On phones, the header of the public pages no longer covers the top of the page
 * Paging through the qualifications on a machine's or person's page works
 * The live machine status is shown in the user's language
-* The command menu of a machine no longer closes when a value that it doesn't show changes, such as the power
+* The command menu of a machine no longer closes when a value that it doesn't show changes
 
 **Changes:**
 
