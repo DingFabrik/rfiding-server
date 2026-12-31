@@ -27,7 +27,7 @@
     <tr>
       <td>{{ object.name }}</td>
       <td>
-        {% user_date object.date 'DATE_FORMAT' %}
+        {% if object.repeats_annually %}{% user_date object.date 'MONTH_DAY_FORMAT' %}{% else %}{% user_date object.date 'DATE_FORMAT' %}{% endif %}
       </td>
       <td>{{ object.repeats_annually|yesno:_('Yes,No') }}</td>
       {% if perms.holidays.change_holiday %}

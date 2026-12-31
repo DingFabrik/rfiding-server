@@ -102,6 +102,9 @@ def user_date(context, date, format="DATE_FORMAT"):
     user = context["user"] if "user" in context else context["request"].user
     if user.date_format != RFIDingUser.DateFormat.LOCALE:
         date_format = user.date_format
+        if format == "MONTH_DAY_FORMAT":
+            # Drop the year and its separator, but keep the last dot of "d.m."
+            date_format = date_format.replace("Y", "").replace("y", "").strip("-/, ")
     else:
         date_format = formats.get_format(used_format, lang=user.language)
     if add_time:

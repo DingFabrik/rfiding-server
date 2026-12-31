@@ -29,6 +29,15 @@ class TokenSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(e.messages) from None
         return token.serial
 
+    def validate_person(self, value):
+        token = copy(self.instance) if self.instance else Token()
+        token.person = value
+        try:
+            token.validate_person()
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.messages) from None
+        return value
+
 
 class UnknownTokenSerializer(serializers.ModelSerializer):
     class Meta:

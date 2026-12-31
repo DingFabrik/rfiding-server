@@ -21,6 +21,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
+from access_log.models import ACCESS_LOG_TYPES, LOG_TYPE_UNSUCCESSFUL, AccessLog
 from access_log.views import SubjectStatisticsView
 from base.utils import get_int, get_int_list
 from base.views import BaseToggleActiveView, BaseListView, PartialMixin, TitleMixin
@@ -29,7 +30,7 @@ from comments.forms import CommentForm
 from comments.services import comments_for
 from machines.models import Machine
 from .models import Person, Qualification
-from .conf import PERSON_LOGIN_CODE_VALID_MINUTES
+from .conf import PERSON_LOGIN_CODE_VALID_MINUTES, SELF_SERVICE_ACCESS_LOG_COUNT
 from .forms import (
     PersonForm,
     QualifyPersonForm,
@@ -238,6 +239,10 @@ class MyQualificationsView(SelfServiceMixin, TemplateView):
         context["tokens"] = self.person.token_set.filter(
             archived=None
         ).select_related("type")
+        context["access_logs"] = AccessLog.objects.select_related("machine", "token__type").filter(
+            token__person=self.person,
+            type__in=(*ACCESS_LOG_TYPES, LOG_TYPE_UNSUCCESSFUL),
+        )[:SELF_SERVICE_ACCESS_LOG_COUNT]
         return context
 
 

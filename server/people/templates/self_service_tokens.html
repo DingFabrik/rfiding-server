@@ -5,22 +5,19 @@
     <p class="text-sm text-base-content/60">{% trans 'Lost a token? Disable it so that nobody else can use it.' %}</p>
     <ul class="list">
       {% for token in tokens %}
-        {# Never the full serial: readers accept any tag that has it. #}
-        {% with label=token.format_label ending=token.serial|slice:"-4:" %}
-          <li class="list-row items-center px-0 py-2 {% if not forloop.last %}border-b border-base-200{% endif %}">
-            <i data-lucide="key-round" class="w-4 h-4 text-base-content/50" aria-hidden="true"></i>
-            <div class="list-col-grow">
-              <div class="font-medium">{% if label %}{{ label }}{% else %}…{{ ending }}{% endif %}</div>
-              <div class="text-xs text-base-content/60">{% if token.type %}{{ token.type }} &middot; {% endif %}{% blocktrans with date=token.created|date:"d M Y" %}Added {{ date }}{% endblocktrans %}</div>
-              {% if not token.is_active %}<div class="text-xs text-base-content/60">{% trans 'Contact the staff to enable it again.' %}</div>{% endif %}
-            </div>
-            {% if token.is_active %}
-              <button type="button" class="btn btn-sm btn-error btn-soft" data-modal-target="disableToken{{ token.pk }}"><i data-lucide="ban" class="w-4 h-4" aria-hidden="true"></i>{% trans 'Disable' %}</button>
-            {% else %}
-              <span class="badge badge-soft badge-sm badge-error">{% trans 'Disabled' %}</span>
-            {% endif %}
-          </li>
-        {% endwith %}
+        <li class="list-row items-center px-0 py-2 {% if not forloop.last %}border-b border-base-200{% endif %}">
+          <i data-lucide="key-round" class="w-4 h-4 text-base-content/50" aria-hidden="true"></i>
+          <div class="list-col-grow">
+            <div class="font-medium">{% include "snippets/token_label.html" %}</div>
+            <div class="text-xs text-base-content/60">{% if token.type %}{{ token.type }} &middot; {% endif %}{% blocktrans with date=token.created|date:"d M Y" %}Added {{ date }}{% endblocktrans %}</div>
+            {% if not token.is_active %}<div class="text-xs text-base-content/60">{% trans 'Contact the staff to enable it again.' %}</div>{% endif %}
+          </div>
+          {% if token.is_active %}
+            <button type="button" class="btn btn-sm btn-error btn-soft" data-modal-target="disableToken{{ token.pk }}"><i data-lucide="ban" class="w-4 h-4" aria-hidden="true"></i>{% trans 'Disable' %}</button>
+          {% else %}
+            <span class="badge badge-soft badge-sm badge-error">{% trans 'Disabled' %}</span>
+          {% endif %}
+        </li>
       {% endfor %}
     </ul>
   </div>
@@ -33,7 +30,7 @@
           <i data-lucide="triangle-alert" class="w-8 h-8 text-error shrink-0" aria-hidden="true"></i>
           <div>
             <h3 class="text-lg font-bold" id="disableToken{{ token.pk }}Title">{% trans 'Disable this token?' %}</h3>
-            <p class="font-medium">{% with label=token.format_label ending=token.serial|slice:"-4:" %}{% if label %}{{ label }}{% else %}…{{ ending }}{% endif %}{% endwith %}</p>
+            <p class="font-medium">{% include "snippets/token_label.html" %}</p>
             <p class="mt-2">{% trans "You can't use a disabled token on any machine or door until it is enabled again. You can't enable it yourself: only the staff can do that." %}</p>
           </div>
         </div>

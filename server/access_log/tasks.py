@@ -41,7 +41,7 @@ def is_logged(machine, log_type):
     return setting is None or getattr(machine, setting)
 
 
-def log_access(machine, token_id, log_type, reason=None):
+def log_access(machine, token_id, log_type, reason=None, remote=False, user_id=None):
     """Queues save_access_log for an event that happened now.
 
     Skips the task when `machine` doesn't log this type anyway. The task checks
@@ -51,7 +51,13 @@ def log_access(machine, token_id, log_type, reason=None):
         return
     try:
         save_access_log.delay(
-            machine.id, token_id, log_type, timestamp=timezone.now(), reason=reason
+            machine.id,
+            token_id,
+            log_type,
+            timestamp=timezone.now(),
+            reason=reason,
+            remote=remote,
+            user_id=user_id,
         )
     except Exception:
         # The broker is down: losing a log entry beats refusing access.
@@ -95,7 +101,9 @@ def find_enabling_log(machine, token_id, timestamp):
     retry_jitter=True,
     max_retries=5,
 )
-def save_access_log(machine, token_id, log_type, timestamp=None, reason=None):
+def save_access_log(
+    machine, token_id, log_type, timestamp=None, reason=None, remote=False, user_id=None
+):
     if not isinstance(machine, Machine):
         machine = Machine.objects.filter(pk=machine).first()
         if machine is None:
@@ -116,6 +124,8 @@ def save_access_log(machine, token_id, log_type, timestamp=None, reason=None):
         token_id=token_id,
         type=log_type,
         unsuccessful_reason=reason,
+        remote=remote,
+        user_id=user_id,
         timestamp__range=(log_timestamp - window, log_timestamp + window),
     ).exists():
         return
@@ -135,6 +145,8 @@ def save_access_log(machine, token_id, log_type, timestamp=None, reason=None):
         timestamp=log_timestamp,
         enabled_duration=enabled_duration,
         unsuccessful_reason=reason,
+        remote=remote,
+        user_id=user_id,
     )
 
 
@@ -157,6 +169,6 @@ def anonymize_old_access_log():
     if anonymize_days <= 0:
         raise ImproperlyConfigured("ACCESS_LOG_ANONYMIZE_DAYS is not set")
 
-    count = find_old_access_log(anonymize_days).update(token=None)
+    count = find_old_access_log(anonymize_days).update(token=None, user=None)
     logger.debug(f"Anonymized {count} old access log entries")
     return count

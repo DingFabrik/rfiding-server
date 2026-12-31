@@ -489,6 +489,8 @@ class MachineControlViewTests(APITestCase):
             )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         mock_send.assert_called_once_with(self.machine.pk, "enable", None)
+        log = AccessLog.objects.get()
+        self.assertEqual((log.type, log.user, log.remote), (LOG_TYPE_ENABLED, None, True))
 
     def test_manager_unavailable_is_service_unavailable(self):
         response = self.client.post(
@@ -518,3 +520,4 @@ class MachineControlViewTests(APITestCase):
             )
         self.assertEqual(response.status_code, status.HTTP_502_BAD_GATEWAY)
         self.assertEqual(response.data["error"], "Machine is offline")
+        self.assertFalse(AccessLog.objects.exists())

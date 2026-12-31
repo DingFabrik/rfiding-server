@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase
 from django.urls import reverse
@@ -215,12 +216,16 @@ class RetentionTests(TestCase):
         self.assertTrue(Token.objects.filter(pk=self.token.pk).exists())
 
     def test_anonymize_old(self):
+        user = get_user_model().objects.create_user(email="ada@example.com")
+        AccessLog.objects.update(user=user)
         with patch("access_log.tasks.anonymize_days", 30):
             anonymize_old_access_log()
         self.old.refresh_from_db()
         self.recent.refresh_from_db()
         self.assertIsNone(self.old.token)
         self.assertEqual(self.recent.token, self.token)
+        self.assertIsNone(self.old.user)
+        self.assertEqual(self.recent.user, user)
         # Anonymized, not deleted: the statistics keep their counts.
         self.assertEqual(AccessLog.objects.count(), 2)
 

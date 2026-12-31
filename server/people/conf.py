@@ -13,3 +13,5 @@ PERSON_LOGIN_CODE_RESEND_SECONDS = getattr(settings, "PERSON_LOGIN_CODE_RESEND_S
 PERSON_SESSION_VALID_HOURS = getattr(settings, "PERSON_SESSION_VALID_HOURS", 24)
 # Qualifications expiring within this many days are flagged on the self-service page.
 PERSON_PAGE_EXPIRY_WARNING_DAYS = getattr(settings, "PERSON_PAGE_EXPIRY_WARNING_DAYS", 30)
+# How many of their last accesses a person sees on the self-service page. 0 hides the list.
+SELF_SERVICE_ACCESS_LOG_COUNT = getattr(settings, "SELF_SERVICE_ACCESS_LOG_COUNT", 30)

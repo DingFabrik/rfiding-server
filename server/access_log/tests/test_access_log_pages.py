@@ -29,6 +29,11 @@ class AccessLogPagesTests(TestCase):
         self.assertContains(response, self.machine.get_absolute_url())
         self.assertContains(response, self.token.serial)
 
+    def test_remote_entry_shows_the_user(self):
+        user = get_user_model().objects.create_user(email="remote@example.com", name="Grace")
+        AccessLog.objects.create(machine=self.machine, type=LOG_TYPE_ENABLED, remote=True, user=user)
+        self.assertContains(self.client.get(reverse("access_log:list")), "Remote &middot; Grace")
+
     def test_pages_list_only_their_subject(self):
         other_machine = Machine.objects.create(name="other")
         other_person = Person.objects.create(name="other")

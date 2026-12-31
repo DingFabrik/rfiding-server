@@ -77,6 +77,17 @@ class UserDateTests(TestCase):
         user.time_format = RFIDingUser.TimeFormat.H12
         self.assertEqual(self.render(moment, user, "DATETIME_FORMAT"), "04.03.2026 05:05 PM")
 
+    def test_month_day_format_has_no_year(self):
+        expected = {
+            "locale": "March 4", "d.m.Y": "04.03.", "d.m.y": "04.03.", "m/d/Y": "03/04",
+            "m/d/y": "03/04", "Y-m-d": "03-04", "y-m-d": "03-04", "M d, Y": "Mar 04", "d M Y": "04 Mar",
+        }
+        self.assertEqual(set(expected), set(RFIDingUser.DateFormat.values))
+        for date_format, text in expected.items():
+            with self.subTest(date_format=date_format):
+                user = RFIDingUser(date_format=date_format)
+                self.assertEqual(self.render(datetime.date(2026, 3, 4), user, "MONTH_DAY_FORMAT"), text)
+
     def test_locale_formats(self):
         moment = datetime.datetime(2026, 3, 4, 17, 5)
         user = RFIDingUser(

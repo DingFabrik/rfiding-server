@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
@@ -97,6 +98,18 @@ class Token(TimestampedModel):
     def clean(self):
         # Machines send serials in lower case; also runs before the form checks uniqueness.
         self.serial = self.serial.lower()
+        self.validate_person()
+
+    def validate_person(self):
+        # Access logs only know the token, so its new person would see the accesses of
+        # the previous one. `token__person` is the saved person, not the changed one.
+        if self.pk and self.accesslog_set.exclude(token__person=self.person_id).exists():
+            raise ValidationError({
+                "person": _(
+                    "This token has already been used, so its person can't be changed. "
+                    "Archive it and create a new token with the same serial instead."
+                )
+            })
 
     def validate_constraints(self, exclude=None):
         # `archived` is never a form field, but it decides whether the serial must be unique.

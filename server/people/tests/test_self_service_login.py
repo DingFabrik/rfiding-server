@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from access_log.models import AccessLog
 from machines.models import Machine
 from people.checks import check_login_fields
 from people.models import Person, Qualification
@@ -212,6 +213,45 @@ class MyQualificationsPageTests(TestCase):
         response = self.client.get(reverse("people:me"))
         self.assertEqual(response.context["rows"], [])
         self.assertEqual(list(response.context["open_machines"]), [qualification.machine])
+
+    def test_lists_own_last_accesses(self):
+        machine = Machine.objects.create(name="Table saw")
+        token = Token.objects.create(serial="04a1b2c3", person=self.person)
+        others = Token.objects.create(serial="aaaa1111", person=self.other)
+        now = timezone.now()
+
+        def log(minutes_ago, type, token=token, **kwargs):
+            return AccessLog.objects.create(
+                machine=machine,
+                token=token,
+                type=type,
+                timestamp=now - timedelta(minutes=minutes_ago),
+                **kwargs,
+            )
+
+        opened = log(3, "opened")
+        enabled = log(2, "enabled")
+        failed = log(1, "unsuccessful", unsuccessful_reason="not_qualified")
+        log(0, "disabled")
+        log(0, "enabled", token=others)
+        log(0, "unsuccessful", token=None)
+
+        response = self.client.get(reverse("people:me"))
+        self.assertEqual(
+            list(response.context["access_logs"]), [failed, enabled, opened]
+        )
+        self.assertContains(response, "Last accesses")
+        self.assertContains(response, "Not qualified")
+        self.assertContains(response, "<td>…b2c3</td>", html=True)
+        self.assertNotContains(response, token.serial)
+
+        with patch("people.views.SELF_SERVICE_ACCESS_LOG_COUNT", 2):
+            response = self.client.get(reverse("people:me"))
+        self.assertEqual(list(response.context["access_logs"]), [failed, enabled])
+
+        with patch("people.views.SELF_SERVICE_ACCESS_LOG_COUNT", 0):
+            response = self.client.get(reverse("people:me"))
+        self.assertNotContains(response, "Last accesses")
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")

@@ -45,6 +45,10 @@ with their permission level.
 **My tokens** lists the person's tokens with their label, or the last 4
 characters of the serial.
 
+**Last accesses** lists when the person's tokens enabled a machine or opened a
+lock, and when a machine refused them, with the reason and
+the token.
+
 Disable a lost token
 --------------------
 
@@ -84,6 +88,9 @@ Settings
    * - ``PERSON_PAGE_EXPIRY_WARNING_DAYS``
      - ``30``
      - Days before expiry at which the page marks a qualification.
+   * - ``SELF_SERVICE_ACCESS_LOG_COUNT``
+     - ``30``
+     - How many of the last accesses the page lists. ``0`` hides the list.
 
 The server sends the email through ``MAILERS``. Without a working mail
 server, nobody can sign in.

@@ -1,0 +1,12 @@
+{% load i18n %}
+<div id="machine_diagnostics" class="bg-base-100 border-neutral/10 border rounded-box p-4" {% if not diagnostics %}hidden{% endif %}>
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Diagnostics' %}</h2>
+  <ul class="list text-sm">
+    {% for sensor in diagnostics %}
+      <li class="list-row items-center px-0 py-1.5 {% if not forloop.last %}border-b border-base-200{% endif %}">
+        <span class="text-base-content/60">{{ sensor.name }}</span>
+        <span class="font-medium tabular-nums truncate text-right"{% if sensor.decimals is None %} title="{{ sensor.value }}"{% endif %}>{% if sensor.decimals is None %}{{ sensor.value }}{% else %}{{ sensor.value|floatformat:sensor.decimals }}{% if sensor.unit %} {{ sensor.unit }}{% endif %}{% endif %}</span>
+      </li>
+    {% endfor %}
+  </ul>
+</div>

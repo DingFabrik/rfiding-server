@@ -1,0 +1,2 @@
+{# For the token's owner. Never the full serial: readers accept any tag that has it. #}
+{% with label=token.format_label ending=token.serial|slice:"-4:" %}{% if label %}{{ label }}{% else %}…{{ ending }}{% endif %}{% endwith %}

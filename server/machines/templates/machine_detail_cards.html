@@ -49,3 +49,6 @@
     </ul>
   </div>
 {% endif %}
+{% if machine.has_api %}
+  {% include 'machine_diagnostics_partial.html' %}
+{% endif %}

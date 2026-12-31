@@ -24,6 +24,11 @@ Disabled
 Unsuccessful
    An access check failed. The entry shows the reason.
 
+An **Enabled** or **Opened** entry is marked **Remote** if a user sent the
+command from the machine's page or through ``/api/v2/machine/control``. The
+entry shows the user instead of a token. It has no user if the request had only
+a control key.
+
 The **Logging** settings of each machine decide which types it writes.
 
 The server writes one entry for several identical events within
@@ -83,7 +88,7 @@ personal data, set one of these settings and schedule the matching periodic
 task:
 
 - ``ACCESS_LOG_ANONYMIZE_DAYS`` with ``access_log.tasks.anonymize_old_access_log``
-  removes the token from entries that are older than that many days.
+  removes the token and the user from entries that are older than that many days.
 - ``ACCESS_LOG_DELETE_DAYS`` with ``access_log.tasks.delete_old_access_log``
   deletes entries that are older than that many days.
 

@@ -13,6 +13,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 
+from machines.esphome.protocol import ACTION_ENABLE, ACTION_OPEN_COMPARTMENT
 from machines.models import Machine, PERMISSION_LEVELS
 from machines.serializers import MachineConfigSerializer
 from holidays.utils import is_today_holiday
@@ -198,6 +199,24 @@ def check_tag_type(token, tag_type):
         )
 
 
+def log_machine_enabled(machine, token_id, **kwargs):
+    opens = machine.type in (Machine.MachineType.LOCK, Machine.MachineType.COMPARTMENT)
+    log_access(machine, token_id, LOG_TYPE_OPENED if opens else LOG_TYPE_ENABLED, **kwargs)
+
+
+def log_remote_command(machine, command, compartment_id, user):
+    """Logs a command sent through the website or API, if it enabled the machine.
+
+    `user` is anonymous (or None, for an OAuth2 client without a user) if the
+    request only had a control key.
+    """
+    if command == ACTION_OPEN_COMPARTMENT:
+        machine = machine.children.filter(compartment_id=str(compartment_id)).first() or machine
+    elif command != ACTION_ENABLE:
+        return
+    log_machine_enabled(machine, None, remote=True, user_id=user.pk if user else None)
+
+
 def check_access(machine, tokenID, compartmentID=None, tag_type=None):
     checked_machine = machine
     if compartmentID is not None:
@@ -256,11 +275,7 @@ def check_access(machine, tokenID, compartmentID=None, tag_type=None):
     upgrade_legacy_serial(token["id"], token["serial"], tokenID)
 
     def log_enabled():
-        machine_type = checked_machine.type
-        if machine_type == Machine.MachineType.LOCK or machine_type == Machine.MachineType.COMPARTMENT:
-            log_access(checked_machine, token["id"], LOG_TYPE_OPENED)
-        else:
-            log_access(checked_machine, token["id"], LOG_TYPE_ENABLED)
+        log_machine_enabled(checked_machine, token["id"])
 
     if checked_machine.needs_qualification:
         person = token["person__id"]

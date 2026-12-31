@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -43,12 +44,15 @@ class UnsuccessfulReason(models.TextChoices):
 class AccessLogQuerySet(models.QuerySet):
     def for_list(self):
         """Only load what the access log tables (cells/access_log_row.html) render."""
-        return self.select_related("machine", "token").only(
+        return self.select_related("machine", "token", "user").only(
             "timestamp",
             "type",
             "unsuccessful_reason",
+            "remote",
             "machine__name",
             "token__serial",
+            "user__name",
+            "user__email",
         )
 
 
@@ -98,6 +102,19 @@ class AccessLog(models.Model):
         blank=True,
         verbose_name=_("Reason"),
         help_text=_("Why access was denied. Only set for 'unsuccessful' events."),
+    )
+    remote = models.BooleanField(
+        default=False,
+        verbose_name=_("Remote"),
+        help_text=_("Enabled through the web interface or the API instead of with a token."),
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name=_("User"),
+        help_text=_("The user account that enabled the machine remotely."),
     )
 
     def __str__(self):

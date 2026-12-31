@@ -18,6 +18,7 @@ DISCONNECTED_STATUS = {
     "state": "disconnected",
     "power": None,
     "error_message": None,
+    "diagnostics": [],
     "compartments": [],
 }
 

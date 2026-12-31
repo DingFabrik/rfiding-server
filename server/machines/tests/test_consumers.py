@@ -10,6 +10,7 @@ from django.utils import translation
 from machines.consumers import MachineLogConsumer, MachineStateConsumer
 from machines.esphome import bridge, protocol
 from machines.models import Machine
+from access_log.models import AccessLog
 
 User = get_user_model()
 
@@ -100,6 +101,36 @@ class MachineStateConsumerTests(TransactionTestCase):
         self.assertNotIn("Unverified", response)
         await communicator.disconnect()
 
+    async def test_diagnostics_update_without_the_command_menu(self):
+        consumer = MachineStateConsumer()
+        consumer.machine, consumer.language = self.machine, "de"
+        consumer.send = AsyncMock()
+        wifi = {"name": "WiFi <Signal>", "value": -67.46, "decimals": 1, "unit": "dBm"}
+        text = {"name": "Reset Reason", "value": "Power On", "decimals": None, "unit": ""}
+        status = {"state": "standby", "diagnostics": []}
+
+        await consumer.send_status(status)
+        html = consumer.send.call_args.args[0]
+        self.assertIn("command_dropdown", html)
+        self.assertRegex(html, r'id="machine_diagnostics"[^>]* hidden>')
+
+        await consumer.send_status({**status, "diagnostics": [wifi, text]})
+        html = consumer.send.call_args.args[0]
+        self.assertNotIn("command_dropdown", html)
+        self.assertNotRegex(html, r'id="machine_diagnostics"[^>]* hidden>')
+        self.assertIn("WiFi &lt;Signal&gt;", html)
+        self.assertIn("-67,5 dBm", html)
+        self.assertIn("Power On", html)
+
+        consumer.send.reset_mock()
+        await consumer.send_status({**status, "diagnostics": [wifi, text]})
+        consumer.send.assert_not_awaited()
+
+        await consumer.send_status({"state": "enabled", "diagnostics": [wifi, text]})
+        html = consumer.send.call_args.args[0]
+        self.assertIn("command_dropdown", html)
+        self.assertNotIn("machine_diagnostics", html)
+
     async def test_unverified_server_is_shown(self):
         self.user = await grant(self.user, "view_machine_state")
         communicator = communicator_for(MachineStateConsumer, self.user)
@@ -159,6 +190,21 @@ class MachineStateConsumerTests(TransactionTestCase):
             await communicator.receive_nothing(timeout=0.1)
             send.assert_awaited_once_with(self.machine.pk, "enable", None)
             await communicator.disconnect()
+
+    async def test_enable_is_logged_as_remote_with_the_user(self):
+        self.user = await grant(
+            self.user, "view_machine_state", "send_machine_commands"
+        )
+        with patch("machines.consumers.bridge.asend_command", new_callable=AsyncMock):
+            communicator = communicator_for(MachineStateConsumer, self.user)
+            await communicator.connect()
+            await communicator.receive_from()
+            await communicator.send_json_to({"command": "restart"})
+            await communicator.send_json_to({"command": "enable"})
+            await communicator.receive_nothing(timeout=0.5)
+            await communicator.disconnect()
+        log = await AccessLog.objects.aget()
+        self.assertEqual((log.type, log.token_id, log.remote, log.user_id), ("enabled", None, True, self.user.pk))
 
     async def test_failed_command_is_reported(self):
         self.user = await grant(

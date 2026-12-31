@@ -919,3 +919,18 @@ class MachineLogViewTests(TestCase):
     def test_allowed_with_view_machine_logs(self):
         self.user.user_permissions.add(Permission.objects.get(codename="view_machine_logs"))
         self.assertEqual(self.client.get(self.url).status_code, 200)
+
+
+class MachineDiagnosticsCardTests(TestCase):
+    def test_only_api_machines_have_the_card(self):
+        self.client.force_login(User.objects.create_superuser(email="admin@example.com", password="pass"))
+        for machine_type in ("primary", "lock_group"):
+            machine = Machine.objects.create(hostname="m", name="m", type=machine_type)
+            url = reverse("machines:detail", args=[machine.pk])
+            self.assertNotContains(self.client.get(url), "machine_diagnostics")
+            machine.encryption_key, machine.ip_address = "key", "10.0.0.1"
+            machine.save()
+            # Hidden until the websocket delivers values.
+            self.assertRegex(
+                self.client.get(url).content.decode(), r'id="machine_diagnostics"[^>]* hidden>'
+            )

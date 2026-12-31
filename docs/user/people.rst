@@ -51,6 +51,9 @@ Replace a lost token
 Archiving frees the serial, so you can later give the same card or key fob to
 someone else as a new token.
 
+Once a token has been used, you can't change its person. Otherwise its new
+person could see the accesses of the previous one.
+
 Deactivate instead of archive
 -----------------------------
 

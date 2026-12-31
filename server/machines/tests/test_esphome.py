@@ -4,9 +4,15 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from aioesphomeapi import (
+    BinarySensorInfo,
+    EntityCategory,
     ExecuteServiceResponse,
     HomeassistantServiceCall,
+    SensorInfo,
+    SensorState,
     SupportsResponseType,
+    TextSensorInfo,
+    TextSensorState,
     UserService,
     UserServiceArg,
     UserServiceArgType,
@@ -406,6 +412,42 @@ class DeviceConnectionTests(TestCase):
         connection._on_state(state(1, "enabled"))
         await self.settle(connection)
         self.manager.publish_status.assert_awaited_once()
+
+    async def test_diagnostics(self):
+        diagnostic = {"entity_category": EntityCategory.DIAGNOSTIC}
+        entities = [
+            SensorInfo(key=10, object_id="uptime", name="Uptime", unit_of_measurement="s", **diagnostic),
+            # Same name, so the same key as the sensor.
+            TextSensorInfo(key=10, object_id="uptime", name="Uptime", **diagnostic),
+            SensorInfo(key=11, object_id="no_value", name="No value", **diagnostic),
+            SensorInfo(key=12, object_id="unnamed", **diagnostic),
+            SensorInfo(key=13, object_id="normal", name="Normal"),
+            BinarySensorInfo(key=14, object_id="binary", name="Binary", **diagnostic),
+        ]
+        self.client.device_info_and_list_entities.return_value = (
+            SimpleNamespace(project_version="1.2.3"), entities, SERVICES
+        )
+        connection = await self.connect()
+        self.assertEqual(connection.status()["diagnostics"], [])
+        self.manager.publish_status.reset_mock()
+
+        connection._on_state(SensorState(key=10, state=0.0))
+        connection._on_state(TextSensorState(key=10, state="just now"))
+        for key in (12, 13, 14):
+            connection._on_state(SensorState(key=key, state=1.0))
+        # Failed and missing readings are no values, and nothing to publish.
+        connection._on_state(SensorState(key=11, state=float("nan")))
+        connection._on_state(SensorState(key=11, missing_state=True))
+        await self.settle(connection)
+        expected = [
+            {"name": "Uptime", "value": 0.0, "decimals": 0, "unit": "s"},
+            {"name": "Uptime", "value": "just now", "decimals": None, "unit": ""},
+        ]
+        self.assertEqual(connection.status()["diagnostics"], expected)
+        self.assertEqual(self.manager.publish_status.await_count, 2)
+
+        await connection._on_disconnect(False)
+        self.assertEqual(connection.status()["diagnostics"], [])
 
     async def test_device_request_is_answered(self):
         connection = await self.connect()

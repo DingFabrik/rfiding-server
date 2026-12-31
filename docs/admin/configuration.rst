@@ -325,7 +325,7 @@ A longer duration usually means that a lock event was lost.
 Default: ``0`` (off)
 
 The age in days after which ``access_log.tasks.anonymize_old_access_log``
-removes the token from entries, and ``access_log.tasks.delete_old_access_log``
+removes the token and the user from entries, and ``access_log.tasks.delete_old_access_log``
 deletes entries. The tasks fail if their setting is ``0``.
 
 People and notifications

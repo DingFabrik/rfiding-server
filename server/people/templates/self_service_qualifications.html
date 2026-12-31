@@ -83,7 +83,7 @@
           {% for row in group.list %}
             <div role="alert" class="alert alert-soft {% if row.status == 'expired' %}alert-error{% else %}alert-warning{% endif %} items-start">
               <i data-lucide="{% if row.status == 'expired' %}circle-x{% else %}clock-alert{% endif %}" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
-              <div class="flex-1">
+              <div class="flex-1 w-full">
                 <div class="flex justify-between items-baseline gap-2">
                   {% if public_machine_pages_enabled %}<a class="font-bold link link-hover" href="{% url 'machines:detail' row.machine.pk %}?public=true">{{ row.machine.name }}</a>{% else %}<span class="font-bold">{{ row.machine.name }}</span>{% endif %}
                   {% include "snippets/qualification_status_badge.html" %}
@@ -147,4 +147,45 @@
   {% endif %}
 
   {% if tokens %}{% include "self_service_tokens.html" %}{% endif %}
+
+  {% if access_logs %}
+    <div class="card card-border border-neutral/10 bg-base-100 mt-6">
+      <div class="card-body">
+        <h2 class="card-title">{% trans 'Last accesses' %}</h2>
+        <div class="overflow-x-auto hidden md:block">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{% trans 'Date' %}</th>
+                <th>{% trans 'Machine' %}</th>
+                <th>{% trans 'Action' %}</th>
+                <th>{% trans 'Token' %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for object in access_logs %}
+                <tr>
+                  <td>{{ object.timestamp|date:"d M Y H:i" }}</td>
+                  <td>
+                    {% if public_machine_pages_enabled %}<a class="font-medium link link-hover" href="{% url 'machines:detail' object.machine.pk %}?public=true">{{ object.machine.name }}</a>{% else %}<span class="font-medium">{{ object.machine.name }}</span>{% endif %}
+                  </td>
+                  <td>{% include "cells/access_log_type.html" %}</td>
+                  <td>{% include "snippets/token_label.html" with token=object.token %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <ul class="list md:hidden">
+          {% for object in access_logs %}
+            <li class="py-2 {% if not forloop.last %}border-b border-base-200{% endif %}">
+              {% if public_machine_pages_enabled %}<a class="font-medium link link-hover" href="{% url 'machines:detail' object.machine.pk %}?public=true">{{ object.machine.name }}</a>{% else %}<span class="font-medium">{{ object.machine.name }}</span>{% endif %}
+              <div class="text-xs text-base-content/60">{{ object.timestamp|date:"d M Y H:i" }} &middot; {% include "snippets/token_label.html" with token=object.token %}</div>
+              <div class="mt-1">{% include "cells/access_log_type.html" with label_class="inline" %}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% endif %}
 {% endblock %}

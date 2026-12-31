@@ -14,5 +14,7 @@ class AccessLogSerializer(serializers.ModelSerializer):
             "enabled_duration",
             "type",
             "unsuccessful_reason",
+            "remote",
+            "user",
         ]
         read_only_fields = fields

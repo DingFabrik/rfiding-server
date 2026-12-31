@@ -4,15 +4,21 @@ import asyncio
 import dataclasses
 import json
 import logging
+import math
 import re
 
 from aioesphomeapi import (
     APIClient,
     APIConnectionError,
+    EntityCategory,
     HomeassistantServiceCall,
     LogLevel,
     ReconnectLogic,
+    SensorInfo,
+    SensorState,
     SupportsResponseType,
+    TextSensorInfo,
+    TextSensorState,
 )
 from asgiref.sync import sync_to_async
 from django.conf import settings as django_settings
@@ -33,6 +39,9 @@ STATUS_ENTITIES = {
     protocol.ENTITY_ERROR_MESSAGE,
     protocol.ENTITY_SERVER_VERIFIED,
 }
+
+# Entity types shown as diagnostics, with the type of their state messages.
+DIAGNOSTIC_STATE_TYPES = {SensorInfo: SensorState, TextSensorInfo: TextSensorState}
 
 
 class CommandError(Exception):
@@ -77,6 +86,10 @@ class DeviceConnection:
         self.entity_keys = {}
         self.services = {}
         self.states = {}
+        # {(state type, entity key): ...}, as a sensor and a text sensor with the
+        # same name share their key.
+        self.diagnostic_entities = {}
+        self.diagnostic_values = {}
         self._signed_challenge = None
         self._unsubscribe_logs = None
         self._tasks = set()
@@ -121,6 +134,7 @@ class DeviceConnection:
             "power": self.states.get(protocol.ENTITY_POWER),
             "error_message": self.states.get(protocol.ENTITY_ERROR_MESSAGE),
             "firmware_version": self.firmware_version,
+            "diagnostics": self._diagnostics(),
             # The firmware numbers compartments, so only numeric IDs can be opened.
             "compartments": [
                 {**compartment, "locked": self._compartment_locked(compartment["id"])}
@@ -135,6 +149,24 @@ class DeviceConnection:
             ],
         }
 
+    def _diagnostics(self):
+        """The named diagnostic sensors that have a value."""
+        if not self.connected:
+            return []
+        return [
+            {
+                "name": entity.name,
+                "value": self.diagnostic_values[key],
+                # None: a text sensor.
+                "decimals": max(entity.accuracy_decimals, 0)
+                if isinstance(entity, SensorInfo)
+                else None,
+                "unit": getattr(entity, "unit_of_measurement", ""),
+            }
+            for key, entity in self.diagnostic_entities.items()
+            if self.diagnostic_values.get(key) not in (None, "")
+        ]
+
     def _compartment_locked(self, compartment_id):
         """True/False from the compartment's lock sensor, None if unknown."""
         if not self.connected:
@@ -147,6 +179,14 @@ class DeviceConnection:
         device_info, entities, services = await self.client.device_info_and_list_entities()
         self.firmware_version = device_info.project_version or None
         self.entity_keys = {entity.key: entity.object_id for entity in entities}
+        self.diagnostic_entities = {
+            (DIAGNOSTIC_STATE_TYPES[type(entity)], entity.key): entity
+            for entity in entities
+            if type(entity) in DIAGNOSTIC_STATE_TYPES
+            and entity.entity_category == EntityCategory.DIAGNOSTIC
+            and entity.name
+        }
+        self.diagnostic_values = {}
         self.services = {service.name: service for service in services}
         self.states = {}
         self.verified = False
@@ -196,6 +236,7 @@ class DeviceConnection:
         if object_id is None:
             return
         value = None if getattr(state, "missing_state", False) else state.state
+        self._update_diagnostic((type(state), state.key), value)
         if object_id in self.states and self.states[object_id] == value:
             return
         self.states[object_id] = value
@@ -207,6 +248,16 @@ class DeviceConnection:
             if not self.verified:
                 self._spawn(self.authenticate())
         if object_id in STATUS_ENTITIES or object_id.startswith("compartment_"):
+            self._spawn(self.manager.publish_status(self))
+
+    def _update_diagnostic(self, key, value):
+        if key not in self.diagnostic_entities:
+            return
+        if isinstance(value, float) and not math.isfinite(value):
+            # ESPHome sends NaN for a failed reading.
+            value = None
+        if self.diagnostic_values.get(key) != value:
+            self.diagnostic_values[key] = value
             self._spawn(self.manager.publish_status(self))
 
     def _on_service_call(self, call: HomeassistantServiceCall):

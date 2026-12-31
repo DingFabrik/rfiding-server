@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -17,7 +18,7 @@ from access_log.models import (
 )
 from access_log.tasks import save_access_log
 from api.tests import authenticate
-from machines.api.common import AccessDenied, check_access
+from machines.api.common import AccessDenied, check_access, log_remote_command
 from machines.models import Machine
 from people.models import Person, Qualification
 from tokens.models import Token
@@ -72,6 +73,15 @@ class AccessLogTypeTests(TestCase):
         self.check(locker, compartment_id="1")
         self.assertEqual(self.logged_types(compartment), [LOG_TYPE_OPENED])
         self.assertEqual(self.logged_types(locker), [])
+
+    def test_remotely_opened_compartment_is_logged_on_the_compartment(self):
+        locker = self.machine(Machine.MachineType.LOCK_GROUP)
+        compartment = self.machine(
+            Machine.MachineType.COMPARTMENT, parent=locker, compartment_id="1"
+        )
+        log_remote_command(locker, "open_compartment", 1, AnonymousUser())
+        log = AccessLog.objects.get()
+        self.assertEqual((log.machine, log.type, log.remote), (compartment, LOG_TYPE_OPENED, True))
 
     def test_maintainer_bypass_on_lock_logs_opened(self):
         lock = self.machine(Machine.MachineType.LOCK, state=Machine.MachineStatus.MAINTENANCE)

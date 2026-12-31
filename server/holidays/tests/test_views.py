@@ -18,6 +18,14 @@ class HolidayViewsTests(TestCase):
         response = self.client.get(reverse("holidays:list"))
         self.assertEqual(response.status_code, 200)
 
+    def test_list_hides_the_year_of_annual_holidays(self):
+        Holiday.objects.create(name="Christmas", date="2024-12-25", repeats_annually=True)
+        Holiday.objects.create(name="Move", date="2023-05-02")
+        response = self.client.get(reverse("holidays:list"))
+        self.assertContains(response, "December 25")
+        self.assertNotContains(response, "2024")
+        self.assertContains(response, "May 2, 2023")
+
     def test_create_page_renders(self):
         response = self.client.get(reverse("holidays:create"))
         self.assertEqual(response.status_code, 200)

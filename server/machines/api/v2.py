@@ -16,6 +16,7 @@ from machines.esphome.protocol import COMMANDS
 from machines.api.common import (
     check_access_response,
     log_machine_disabled,
+    log_remote_command,
     machine_config,
     update_reported_machine_info,
 )
@@ -168,5 +169,8 @@ class MachineControlView(BaseAPIView):
             )
         except bridge.CommandFailed as e:
             return Response({"error": str(e)}, status=status.HTTP_502_BAD_GATEWAY)
+        log_remote_command(
+            self.machine, action, request.data.get("compartment"), request.user
+        )
 
         return Response({}, status=status.HTTP_200_OK)

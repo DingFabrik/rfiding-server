@@ -67,7 +67,31 @@ msgstr "Unbekanntes Fach"
 
 #: access_log/models.py:23
 msgid "Machine is a lock group"
-msgstr ""
+msgstr "Maschine ist eine Schließfachgruppe"
+
+#: access_log/models.py templates/cells/access_log_type.html
+msgid "Remote"
+msgstr "Ferngesteuert"
+
+#: access_log/models.py
+msgid "Enabled through the web interface or the API instead of with a token."
+msgstr "Über die Weboberfläche oder die API statt mit einem Token aktiviert."
+
+#: access_log/models.py
+msgid "The user account that enabled the machine remotely."
+msgstr "Das Benutzerkonto, das die Maschine ferngesteuert aktiviert hat."
+
+#: access_log/models.py
+msgid "Opened"
+msgstr "Geöffnet"
+
+#: access_log/models.py
+msgid "Machine is a secondary machine"
+msgstr "Maschine ist eine sekundäre Maschine"
+
+#: access_log/models.py
+msgid "Tag type differs from the known one"
+msgstr "Tag-Typ weicht vom bekannten ab"
 
 #: access_log/models.py:24
 msgid "Restricted on holidays"
@@ -2791,6 +2815,18 @@ msgstr "Meine Qualifikationen ansehen"
 #: templates/registration/login.html
 msgid "Members can see their own qualifications without an account. We'll e-mail you a sign-in code."
 msgstr "Mitglieder können ihre eigenen Qualifikationen ohne Konto ansehen. Wir schicken dir einen Anmeldecode per E-Mail."
+
+#: tokens/models.py
+msgid "This token has already been used, so its person can't be changed. Archive it and create a new token with the same serial instead."
+msgstr "Dieser Token wurde bereits verwendet, daher kann seine Person nicht geändert werden. Archiviere ihn und lege stattdessen einen neuen Token mit derselben Seriennummer an."
+
+#: machines/templates/machine_diagnostics_partial.html
+msgid "Diagnostics"
+msgstr "Diagnose"
+
+#: people/templates/self_service_qualifications.html
+msgid "Last accesses"
+msgstr "Letzte Zugriffe"
 
 #: people/templates/self_service_tokens.html
 msgid "My tokens"

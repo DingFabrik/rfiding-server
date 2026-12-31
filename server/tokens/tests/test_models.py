@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
+from access_log.models import AccessLog
 from machines.api.common import check_access
 from machines.models import Machine
 from people.models import Person
@@ -41,6 +42,27 @@ class TokenSerialTests(TestCase):
         self.form("abcd1234").save()
         Token.objects.get().archive()
         self.assertTrue(self.form("abcd1234").is_valid())
+
+    def test_person_can_only_be_changed_before_the_first_use(self):
+        self.form("abcd1234").save()
+        token = Token.objects.get()
+        other = Person.objects.create(name="Other", email="other@example.com")
+
+        def errors(person):
+            data = {"serial": token.serial, "person": person.pk, "type": self.type.pk}
+            form = TokenForm(data=data, instance=Token.objects.get())
+            serializer = TokenSerializer(
+                Token.objects.get(), data={"person": person.pk}, partial=True
+            )
+            form.is_valid()
+            serializer.is_valid()
+            return list(form.errors), list(serializer.errors)
+
+        self.assertEqual(errors(other), ([], []))
+        machine = Machine.objects.create(name="m")
+        AccessLog.objects.create(machine=machine, token=token, type="enabled")
+        self.assertEqual(errors(other), (["person"], ["person"]))
+        self.assertEqual(errors(self.person), ([], []))
 
 
 class UnknownTokenTests(TestCase):

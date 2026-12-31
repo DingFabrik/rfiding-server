@@ -9,7 +9,7 @@ from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils import translation
 
-from .api.common import formatted_mac
+from .api.common import formatted_mac, log_remote_command
 from .esphome import bridge, protocol
 from .models import Machine
 
@@ -54,6 +54,11 @@ class MachineStateConsumer(JsonConsumer):
     machine = None
     group = None
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # {template: HTML the page shows}
+        self.sent = {}
+
     async def connect(self):
         user = self.scope["user"]
         self.language = getattr(user, "language", None) or settings.LANGUAGE_CODE
@@ -86,23 +91,39 @@ class MachineStateConsumer(JsonConsumer):
             logger.warning("Command %s for %s failed: %s", command, self.machine, e)
             status = await bridge.aget_status(self.machine.pk)
             await self.send_status(status, command_error=str(e))
+            return
+        await sync_to_async(log_remote_command)(
+            self.machine, command, content.get("compartment"), self.scope["user"]
+        )
 
     async def machine_state(self, event):
         await self.send_status(event["status"])
 
     async def send_status(self, status, command_error=None):
+        partials = {
+            "machine_status_partial.html": {
+                "status": status.get("state"),
+                "verified": status.get("verified"),
+                "compartments": status.get("compartments", []),
+                "machine_type": self.machine.type,
+                "command_error": command_error,
+            },
+            "machine_diagnostics_partial.html": {
+                "diagnostics": status.get("diagnostics", []),
+            },
+        }
         with translation.override(self.language):
-            html = render_to_string(
-                "machine_status_partial.html",
-                {
-                    "status": status.get("state"),
-                    "verified": status.get("verified"),
-                    "compartments": status.get("compartments", []),
-                    "machine_type": self.machine.type,
-                    "command_error": command_error,
-                },
-            )
-        await self.send(html)
+            rendered = {
+                template: render_to_string(template, context)
+                for template, context in partials.items()
+            }
+        # Only what changed: swapping in the command menu closes it while it is open.
+        changed = [
+            html for template, html in rendered.items() if self.sent.get(template) != html
+        ]
+        self.sent = rendered
+        if changed:
+            await self.send("".join(changed))
 
 
 class MachineLogConsumer(JsonConsumer):
