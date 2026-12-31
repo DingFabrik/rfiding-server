@@ -294,6 +294,9 @@
 
     const logModal = document.getElementById("logModal"); logModal.addEventListener("close", event => { var logContainer = document.getElementById("logContainer"); const n = document.createElement("div"); n.setAttribute("id", "logContainer"); n.className = "overflow-y-auto flex-1 px-4"; logContainer.replaceWith(n); });
 
+    // Reconnecting renders the whole card again. The log window's socket closes here too.
+    document.addEventListener("htmx:wsClose", function (event) { const live = document.getElementById("diagnostics_live"); if (event.target.contains(live)) { live?.remove(); } });
+
     document.addEventListener("htmx:wsConfigSend", function (event) { if (!event.target.closest("#commands_menu")) { return; } const label = event.target.textContent.trim(); const container = document.getElementById("command_toast_container"); const alertEl = document.createElement("div"); alertEl.className = "alert alert-info shadow-lg text-sm py-2"; alertEl.innerHTML = "<span>" + label + "{% trans 'sent' %}</span>"; container.appendChild(alertEl); setTimeout(() => alertEl.remove(), 3000); });
   {% endif %}
 {% endblock %}

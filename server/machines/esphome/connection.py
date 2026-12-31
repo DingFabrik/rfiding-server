@@ -150,7 +150,7 @@ class DeviceConnection:
         }
 
     def _diagnostics(self):
-        """The named diagnostic sensors that have a value."""
+        """The power and the named diagnostic sensors, if they have a value."""
         if not self.connected:
             return []
         return [
@@ -183,7 +183,10 @@ class DeviceConnection:
             (DIAGNOSTIC_STATE_TYPES[type(entity)], entity.key): entity
             for entity in entities
             if type(entity) in DIAGNOSTIC_STATE_TYPES
-            and entity.entity_category == EntityCategory.DIAGNOSTIC
+            and (
+                entity.entity_category == EntityCategory.DIAGNOSTIC
+                or entity.object_id == protocol.ENTITY_POWER
+            )
             and entity.name
         }
         self.diagnostic_values = {}

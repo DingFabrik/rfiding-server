@@ -1,6 +1,9 @@
 {% load i18n %}
 <div id="machine_diagnostics" class="bg-base-100 border-neutral/10 border rounded-box p-4" {% if not diagnostics %}hidden{% endif %}>
-  <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50 mb-2">{% trans 'Diagnostics' %}</h2>
+  <div class="flex justify-between items-center mb-2">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-base-content/50">{% trans 'Diagnostics' %}</h2>
+    <span id="diagnostics_live" class="inline-flex items-center gap-2 text-xs font-medium text-success"><span class="status status-success status-md animate-pulse"></span>{% trans 'Live' %}</span>
+  </div>
   <ul class="list text-sm">
     {% for sensor in diagnostics %}
       <li class="list-row items-center px-0 py-1.5 {% if not forloop.last %}border-b border-base-200{% endif %}">

@@ -2824,6 +2824,10 @@ msgstr "Dieser Token wurde bereits verwendet, daher kann seine Person nicht geä
 msgid "Diagnostics"
 msgstr "Diagnose"
 
+#: machines/templates/machine_diagnostics_partial.html
+msgid "Live"
+msgstr "Live"
+
 #: people/templates/self_service_qualifications.html
 msgid "Last accesses"
 msgstr "Letzte Zugriffe"

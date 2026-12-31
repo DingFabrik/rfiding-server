@@ -423,6 +423,11 @@ class DeviceConnectionTests(TestCase):
             SensorInfo(key=12, object_id="unnamed", **diagnostic),
             SensorInfo(key=13, object_id="normal", name="Normal"),
             BinarySensorInfo(key=14, object_id="binary", name="Binary", **diagnostic),
+            # Shown although it isn't diagnostic.
+            SensorInfo(
+                key=15, object_id=protocol.ENTITY_POWER, name="Current Power Consumption",
+                unit_of_measurement="W", accuracy_decimals=1,
+            ),
         ]
         self.client.device_info_and_list_entities.return_value = (
             SimpleNamespace(project_version="1.2.3"), entities, SERVICES
@@ -445,6 +450,11 @@ class DeviceConnectionTests(TestCase):
         ]
         self.assertEqual(connection.status()["diagnostics"], expected)
         self.assertEqual(self.manager.publish_status.await_count, 2)
+
+        connection._on_state(SensorState(key=15, state=12.5))
+        await self.settle(connection)
+        power = {"name": "Current Power Consumption", "value": 12.5, "decimals": 1, "unit": "W"}
+        self.assertEqual(connection.status()["diagnostics"], [*expected, power])
 
         await connection._on_disconnect(False)
         self.assertEqual(connection.status()["diagnostics"], [])

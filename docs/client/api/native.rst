@@ -96,8 +96,9 @@ for compartment ``1``. The compartment table of the locker shows each one as
 open or closed.
 
 The machine's page also shows every ``sensor`` and ``text_sensor`` with
-``entity_category: diagnostic``, a ``name``, and a value under **Diagnostics**.
-To keep one off the page, remove its category or set ``internal: true``.
+``entity_category: diagnostic``, a ``name``, and a value under **Diagnostics**,
+together with ``current_power_consumption``.
+To keep a diagnostic one off the page, remove its category or set ``internal: true``.
 
 Machine requests
 ----------------
